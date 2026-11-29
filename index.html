@@ -440,7 +440,9 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 .fsp[hidden]{display:none}
 .fsr{display:flex;align-items:center;gap:10px;padding:6px 0}
 .fsl{font-size:14px;white-space:nowrap;min-width:60px}
-.fa1{font-size:12px;color:var(--mute)}.fa2{font-size:19px;color:var(--mute)}
+.fsr .fa1,.fsr .fa2{border:1px solid var(--line);background:none;color:var(--mute);border-radius:8px;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}.fsr .fa1{font-size:12px}.fsr .fa2{font-size:19px}.fsr .fa1:hover,.fsr .fa2:hover{color:var(--ink,inherit);border-color:var(--acc)}
+.fsp{zoom:calc(1 / var(--uiz,1))}
+.fsn b{font-weight:600}
 .fsr input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .fsr b{font-size:14px;min-width:44px;text-align:right}
 .fsn{font-size:12px;color:var(--mute);margin:6px 0 0;line-height:1.5}
@@ -449,7 +451,7 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1130-A</small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1130-B</small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -463,9 +465,9 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
   <div class="acts">
     <div class="fsw"><button type="button" id="bFs" aria-expanded="false" title="調整程式畫面與單據的文字大小">Aa 文字大小</button>
       <div class="fsp" id="fsp" hidden role="dialog" aria-label="文字大小">
-        <div class="fsr"><span class="fsl">畫面文字</span><span class="fa1">A</span><input type="range" id="fsUi" min="85" max="140" step="5" aria-label="程式畫面文字大小"><span class="fa2">A</span><b id="fsUiV">100%</b><button type="button" class="sm" data-fsr="ui">還原</button></div>
-        <div class="fsr"><span class="fsl">單據文字</span><span class="fa1">A</span><input type="range" id="fsDoc" min="85" max="130" step="5" aria-label="單據文字大小"><span class="fa2">A</span><b id="fsDocV">100%</b><button type="button" class="sm" data-fsr="doc">還原</button></div>
-        <p class="fsn">畫面文字只影響這台電腦的操作畫面；單據文字會改變預覽和列印出來的字，字放大後如果超出 A4，上方會提醒。兩個設定都只記在這台電腦。</p>
+        <div class="fsr"><span class="fsl">畫面文字</span><button type="button" class="fa1" data-fsd="ui" data-d="-5" aria-label="畫面文字縮小">A</button><input type="range" id="fsUi" min="85" max="140" step="5" aria-label="程式畫面文字大小"><button type="button" class="fa2" data-fsd="ui" data-d="5" aria-label="畫面文字放大">A</button><b id="fsUiV">100%</b><button type="button" class="sm" data-fsr="ui">還原</button></div>
+        <div class="fsr"><span class="fsl">單據文字</span><button type="button" class="fa1" data-fsd="doc" data-d="-5" aria-label="單據文字縮小">A</button><input type="range" id="fsDoc" min="85" max="130" step="5" aria-label="單據文字大小"><button type="button" class="fa2" data-fsd="doc" data-d="5" aria-label="單據文字放大">A</button><b id="fsDocV">100%</b><button type="button" class="sm" data-fsr="doc">還原</button></div>
+        <p class="fsn">畫面文字拉動時先不變，<b>放開滑鼠才套用</b>，也可以點兩邊的小 A／大 A 每次調 5%。畫面文字只影響這台電腦的操作畫面；單據文字會改變預覽和列印出來的字，字放大後如果超出 A4，上方會提醒。兩個設定都只記在這台電腦。</p>
       </div></div>
     <button type="button" id="bNew">＋ 新單據</button>
     <button type="button" id="bCopy">複製文字</button>
@@ -1693,11 +1695,14 @@ function fsApply(){document.documentElement.style.setProperty('--uiz',FS.ui/100)
   $('fsUi').value=FS.ui;$('fsDoc').value=FS.doc;$('fsUiV').textContent=FS.ui+'%';$('fsDocV').textContent=FS.doc+'%';
   try{localStorage.setItem('hotelQuoteFs',JSON.stringify(FS))}catch(e){}}
 let fsT=0;
-function fsChanged(docToo){fsApply();applyZoom();rpPlace();cbPos();if(docToo){clearTimeout(fsT);fsT=setTimeout(()=>{render()},120)}}
-$('fsUi').addEventListener('input',e=>{FS.ui=+e.target.value;fsChanged(false)});
+function fspSide(){const p=$('fsp'),r=$('bFs').getBoundingClientRect(),L=r.left<innerWidth/2;p.style.left=L?'0':'auto';p.style.right=L?'auto':'0'}
+function fsChanged(docToo){fsApply();fspSide();applyZoom();rpPlace();cbPos();if(docToo){clearTimeout(fsT);fsT=setTimeout(()=>{render()},120)}}
+$('fsUi').addEventListener('input',e=>{$('fsUiV').textContent=e.target.value+'%'});
+$('fsUi').addEventListener('change',e=>{FS.ui=+e.target.value;fsChanged(false)});
 $('fsDoc').addEventListener('input',e=>{FS.doc=+e.target.value;fsChanged(true)});
-$('fsp').addEventListener('click',e=>{const b=e.target.closest('[data-fsr]');if(!b)return;FS[b.dataset.fsr]=100;fsChanged(b.dataset.fsr==='doc')});
-$('bFs').addEventListener('click',()=>{const p=$('fsp');p.hidden=!p.hidden;const r=$('bFs').getBoundingClientRect(),L=r.left<innerWidth/2;p.style.left=L?'0':'auto';p.style.right=L?'auto':'0';$('bFs').setAttribute('aria-expanded',!p.hidden)});
+$('fsp').addEventListener('click',e=>{const d=e.target.closest('[data-fsd]');if(d){const k=d.dataset.fsd,[lo,hi]=k==='ui'?[85,140]:[85,130];FS[k]=Math.min(hi,Math.max(lo,FS[k]+ +d.dataset.d));fsChanged(k==='doc');return}
+  const b=e.target.closest('[data-fsr]');if(!b)return;FS[b.dataset.fsr]=100;fsChanged(b.dataset.fsr==='doc')});
+$('bFs').addEventListener('click',()=>{const p=$('fsp');p.hidden=!p.hidden;fspSide();$('bFs').setAttribute('aria-expanded',!p.hidden)});
 document.addEventListener('pointerdown',e=>{if(!$('fsp').hidden&&!e.target.closest('.fsw')){$('fsp').hidden=true;$('bFs').setAttribute('aria-expanded','false')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsp').hidden){$('fsp').hidden=true;$('bFs').setAttribute('aria-expanded','false')}});
 fsApply();
