@@ -74,7 +74,7 @@ textarea{min-height:72px;resize:vertical}
 .okline{font-size:13px;margin:8px 0 0;color:var(--mute)}
 /* Sheet */
 .paper-wrap{position:sticky;top:calc(var(--hh) + 16px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
-.sheet{background:#fff;color:#1b1b1f;width:794px;max-width:none;margin:0 auto;min-height:1123px;padding:53px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.12);display:flex;flex-direction:column;font-size:12px;position:relative}
+.sheet{background:#fff;color:#1b1b1f;width:794px;max-width:none;margin:0 auto;min-height:1123px;padding:53px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.12);display:flex;flex-direction:column;font-size:calc(12px * var(--dfs,1));position:relative}
 .sheet .lh .hn{font-size:26px}.sheet th,.sheet td{padding:5px 6px}.sheet .kv{padding:4px 0}
 .pv{overflow:auto;padding:0 0 24px;min-width:0}
 .zoombar{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:64px;padding:8px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);position:sticky;top:calc(var(--hh) + 16px)}
@@ -357,7 +357,7 @@ body{padding-bottom:64px}
 .fit .fixes{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
 .fit .fixes button{background:var(--panel)}
 .fit .fixes small{font-weight:400;color:var(--mute);margin-inline-start:6px}
-.measure{position:absolute!important;left:-10000px;top:0;width:182mm!important;max-width:none!important;min-height:0!important;padding:0!important;font-size:12px!important;box-shadow:none!important;visibility:hidden;pointer-events:none}
+.measure{position:absolute!important;left:-10000px;top:0;width:182mm!important;max-width:none!important;min-height:0!important;padding:0!important;font-size:calc(12px * var(--dfs,1))!important;box-shadow:none!important;visibility:hidden;pointer-events:none}
 .measure .btm{margin-top:16px}.measure .pbreak{display:none}
 .measure .lh .hn{font-size:26px}
 .measure th,.measure td{padding:5px 6px}.measure .kv{padding:4px 0}
@@ -387,7 +387,7 @@ body{padding-bottom:64px}
 html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 header.top,.form,.toast,.fit,.fitpill,.measure,.zoombar,.pbreak,.docbar,.dlist,.mview,.hsbar{display:none!important}.paper-wrap{display:block!important}body{padding:0!important}
 .wrap,.paper-wrap{display:block;padding:0;max-width:none;position:static}.pv{overflow:visible;padding:0}
-.sheet{box-shadow:none;max-width:none;width:210mm;min-height:0;padding:14mm;font-size:12px;zoom:1!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sheet{box-shadow:none;max-width:none;width:210mm;min-height:0;padding:14mm;font-size:calc(12px * var(--dfs,1));zoom:1!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sheet{padding-bottom:calc(14mm + var(--fh,40mm))}
 .sheet .btm{position:fixed;left:14mm;right:14mm;bottom:14mm;margin:0;padding:0;background:#fff}
 .sheet tr{break-inside:avoid}.sheet .lh .hn{font-size:26px}.sheet th,.sheet td{padding:5px 6px}.sheet .kv{padding:4px 0}}
@@ -432,11 +432,24 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 .cbo.cur{font-weight:700}
 .holst{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media print{.rp,.cbx{display:none!important}}
+
+/* 文字大小 */
+@media screen{html{zoom:var(--uiz,1)}}
+.fsw{position:relative;display:inline-block}
+.fsp{position:absolute;right:0;top:calc(100% + 8px);z-index:90;width:430px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px}
+.fsp[hidden]{display:none}
+.fsr{display:flex;align-items:center;gap:10px;padding:6px 0}
+.fsl{font-size:14px;white-space:nowrap;min-width:60px}
+.fa1{font-size:12px;color:var(--mute)}.fa2{font-size:19px;color:var(--mute)}
+.fsr input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
+.fsr b{font-size:14px;min-width:44px;text-align:right}
+.fsn{font-size:12px;color:var(--mute);margin:6px 0 0;line-height:1.5}
+@media print{.fsp{display:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1128-M</small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1130-A</small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -448,6 +461,12 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
   </div>
   <button type="button" class="fitpill" id="fit" aria-live="polite" title="點一下前往排版設定"></button>
   <div class="acts">
+    <div class="fsw"><button type="button" id="bFs" aria-expanded="false" title="調整程式畫面與單據的文字大小">Aa 文字大小</button>
+      <div class="fsp" id="fsp" hidden role="dialog" aria-label="文字大小">
+        <div class="fsr"><span class="fsl">畫面文字</span><span class="fa1">A</span><input type="range" id="fsUi" min="85" max="140" step="5" aria-label="程式畫面文字大小"><span class="fa2">A</span><b id="fsUiV">100%</b><button type="button" class="sm" data-fsr="ui">還原</button></div>
+        <div class="fsr"><span class="fsl">單據文字</span><span class="fa1">A</span><input type="range" id="fsDoc" min="85" max="130" step="5" aria-label="單據文字大小"><span class="fa2">A</span><b id="fsDocV">100%</b><button type="button" class="sm" data-fsr="doc">還原</button></div>
+        <p class="fsn">畫面文字只影響這台電腦的操作畫面；單據文字會改變預覽和列印出來的字，字放大後如果超出 A4，上方會提醒。兩個設定都只記在這台電腦。</p>
+      </div></div>
     <button type="button" id="bNew">＋ 新單據</button>
     <button type="button" id="bCopy">複製文字</button>
     <button type="button" class="pri" id="bPrint">列印 / 存 PDF</button>
@@ -1156,11 +1175,14 @@ $('fit').addEventListener('click',()=>{showTab(8);$('frm').scrollIntoView({behav
 
 /* ---------- 預覽縮放 ---------- */
 const ZS=[.5,.6,.75,.9,1,1.1,1.25,1.5,1.75,2];
+let FS={ui:100,doc:100};try{const f=JSON.parse(localStorage.getItem('hotelQuoteFs')||'{}');const c=(v,a,b)=>Math.min(b,Math.max(a,Math.round((+v||100)/5)*5));FS={ui:c(f.ui,85,140),doc:c(f.doc,85,130)}}catch(e){}
+document.documentElement.style.setProperty('--uiz',FS.ui/100);document.documentElement.style.setProperty('--dfs',FS.doc/100);
 let zoom='fit';try{zoom=localStorage.getItem('hotelQuoteZoom')||'fit'}catch(e){}
 function fitZoom(){return Math.max(.3,Math.min(1.5,($('pv').clientWidth-2)/794))}
-function curZoom(){return zoom==='fit'?fitZoom():+zoom}
+function curZoom(){return zoom==='fit'?fitZoom()*UIZ():+zoom}
+function UIZ(){return FS.ui/100}
 function applyZoom(){
-  const z=curZoom();$('sheet').style.zoom=z;
+  const z=curZoom();$('sheet').style.zoom=z/UIZ();
   const sel=$('zSel'),pct=Math.round(z*100);
   let o=sel.querySelector('option[data-custom]');
   if(zoom==='fit'){sel.value='fit';sel.options[0].textContent=pct+'%';o&&o.remove()}
@@ -1615,7 +1637,7 @@ function rpMonth(m){const[y,mm]=m.split('-').map(Number),sw=wd(m+'-01'),dim=new 
   for(let d=1;d<=dim;d++){const s=m+'-'+String(d).padStart(2,'0'),nm=dayDesc(s),we=isWe(s);
     h+=`<button type="button" class="rpd${we?' we':''}${isOff(s)&&nm?' off':''}${s===today()?' tdy':''}" data-rpd="${s}" title="${fmtD(s)}${nm?'・'+esc(nm):''}${we?'（假日晚'+(nightTag(s)?'：'+esc(nightTag(s)):'')+'）':''}"><b>${d}</b>${nm?`<i>${esc(nm)}</i>`:''}</button>`}
   return h+'</div></div>'}
-function rpRender(){if(!RP.el||RP.el.hidden)return;const a=$('dIn').closest('.two').getBoundingClientRect(),w=Math.min(Math.max(a.width,300),620),two=w>=520;
+function rpRender(){if(!RP.el||RP.el.hidden)return;const a=$('dIn').closest('.two').getBoundingClientRect(),w=Math.min(Math.max(a.width/UIZ(),300),620),two=w>=520;
   const n=nightList().length,pi=RP.pick==='in';
   RP.el.innerHTML=`<div class="rph"><button type="button" class="sm" data-rpnav="-1" aria-label="上個月">‹</button><div class="rpmsg">${pi?'請點選<b>入住日期</b>':`入住 <b>${fmtS(st.v.dIn)}</b>，請點選<b>退房日期</b>`}</div><button type="button" class="sm" data-rpnav="1" aria-label="下個月">›</button></div>
     <div class="rpms">${rpMonth(RP.m)}${two?rpMonth(mAdd(RP.m,1)):''}</div>
@@ -1623,9 +1645,9 @@ function rpRender(){if(!RP.el||RP.el.hidden)return;const a=$('dIn').closest('.tw
     <div class="rps" data-holst></div>`;
   RP.el.style.width=w+'px';rpPlace();requestAnimationFrame(rpPlace);
   $('dIn').classList.toggle('rp-on',pi);$('dOut').classList.toggle('rp-on',!pi);rpMarks();holStatus()}
-function rpPlace(){if(!RP.el||RP.el.hidden)return;const a=$('dIn').closest('.two').getBoundingClientRect(),w=RP.el.offsetWidth;
-  RP.el.style.left=Math.max(8,Math.min(a.left,innerWidth-8-w))+'px';
-  const hh=RP.el.offsetHeight;let top=a.bottom+4;if(top+hh>innerHeight-8&&a.top-hh-4>8)top=a.top-hh-4;RP.el.style.top=Math.max(8,top)+'px'}
+function rpPlace(){if(!RP.el||RP.el.hidden)return;const Z=UIZ(),a=$('dIn').closest('.two').getBoundingClientRect(),w=RP.el.offsetWidth*Z;
+  RP.el.style.left=Math.max(8,Math.min(a.left,innerWidth-8-w))/Z+'px';
+  const hh=RP.el.offsetHeight*Z;let top=a.bottom+4;if(top+hh>innerHeight-8&&a.top-hh-4>8)top=a.top-hh-4;RP.el.style.top=Math.max(8,top)/Z+'px'}
 new ResizeObserver(()=>{rpPlace();cbPos()}).observe(document.querySelector('header.top'));
 function rpMarks(){if(!RP.el)return;const a=st.v.dIn,hv=RP.hov,po=RP.pick==='out';const e=po?(hv&&a&&hv>a?hv:(st.v.dOut>a?st.v.dOut:'')):st.v.dOut;
   RP.el.querySelectorAll('[data-rpd]').forEach(b=>{const s=b.dataset.rpd;b.classList.toggle('st',s===a);b.classList.toggle('en',!!e&&s===e);b.classList.toggle('in',!!(a&&e&&s>a&&s<e));b.classList.toggle('pv',po&&!!hv&&s===hv)})}
@@ -1647,10 +1669,10 @@ function cbOpen(inp,filter){const all=cbSrc(inp),q=filter?inp.value.trim().toLow
   CB.inp=inp;CB.items=L;CB.act=L.findIndex(x=>x.zh===inp.value);
   CB.el.innerHTML=(q?'':`<div class="cbh">${inp.dataset.cb==='why'?'常用原因':'全部房型'}（共 ${L.length} 項，打字可篩選）</div>`)+L.map((x,i)=>`<div class="cbo${i===CB.act?' act':''}${x.zh===inp.value?' cur':''}" data-cbi="${i}" role="option">${esc(x.zh)}${x.en?`<small>${esc(x.en)}</small>`:''}</div>`).join('');
   CB.el.hidden=false;cbPos();const ac=CB.el.querySelector('.act');if(ac)ac.scrollIntoView({block:'nearest'})}
-function cbPos(){if(!CB.el||CB.el.hidden||!CB.inp)return;const r=CB.inp.getBoundingClientRect();if(!r.width){cbClose();return}
-  const w=Math.max(r.width,240);CB.el.style.minWidth=w+'px';CB.el.style.left=Math.max(8,Math.min(r.left,innerWidth-8-w))+'px';
-  const below=innerHeight-r.bottom-8,above=r.top-8,up=below<180&&above>below;const mh=Math.min(300,Math.max(120,up?above:below));CB.el.style.maxHeight=mh+'px';
-  const h=Math.min(CB.el.scrollHeight,mh);CB.el.style.top=(up?r.top-h-2:r.bottom+2)+'px'}
+function cbPos(){if(!CB.el||CB.el.hidden||!CB.inp)return;const Z=UIZ(),r=CB.inp.getBoundingClientRect();if(!r.width){cbClose();return}
+  const w=Math.max(r.width,240*Z);CB.el.style.minWidth=w/Z+'px';CB.el.style.left=Math.max(8,Math.min(r.left,innerWidth-8-w))/Z+'px';
+  const below=innerHeight-r.bottom-8,above=r.top-8,up=below<180*Z&&above>below;const mh=Math.min(300*Z,Math.max(120*Z,up?above:below));CB.el.style.maxHeight=mh/Z+'px';
+  const h=Math.min(CB.el.scrollHeight*Z,mh);CB.el.style.top=(up?r.top-h-2:r.bottom+2)/Z+'px'}
 function cbClose(){if(CB.el)CB.el.hidden=true;CB.inp=null}
 function cbPick(i){const x=CB.items[i],inp=CB.inp;if(!x||!inp)return;inp.value=x.zh;CB.busy=true;
   inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));CB.busy=false;cbClose()}
@@ -1665,6 +1687,20 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!(t.matches&&t.match
   else if(e.key==='Tab')cbClose()},true);
 document.addEventListener('focusout',e=>{if(e.target===CB.inp)setTimeout(()=>{if(CB.inp&&document.activeElement!==CB.inp)cbClose()},0)});
 addEventListener('scroll',()=>{cbPos();rpPlace()},true);addEventListener('resize',()=>{cbPos();if(RP.el&&!RP.el.hidden)rpRender()});
+
+/* ---------- 文字大小（只記在這台電腦） ---------- */
+function fsApply(){document.documentElement.style.setProperty('--uiz',FS.ui/100);document.documentElement.style.setProperty('--dfs',FS.doc/100);
+  $('fsUi').value=FS.ui;$('fsDoc').value=FS.doc;$('fsUiV').textContent=FS.ui+'%';$('fsDocV').textContent=FS.doc+'%';
+  try{localStorage.setItem('hotelQuoteFs',JSON.stringify(FS))}catch(e){}}
+let fsT=0;
+function fsChanged(docToo){fsApply();applyZoom();rpPlace();cbPos();if(docToo){clearTimeout(fsT);fsT=setTimeout(()=>{render()},120)}}
+$('fsUi').addEventListener('input',e=>{FS.ui=+e.target.value;fsChanged(false)});
+$('fsDoc').addEventListener('input',e=>{FS.doc=+e.target.value;fsChanged(true)});
+$('fsp').addEventListener('click',e=>{const b=e.target.closest('[data-fsr]');if(!b)return;FS[b.dataset.fsr]=100;fsChanged(b.dataset.fsr==='doc')});
+$('bFs').addEventListener('click',()=>{const p=$('fsp');p.hidden=!p.hidden;const r=$('bFs').getBoundingClientRect(),L=r.left<innerWidth/2;p.style.left=L?'0':'auto';p.style.right=L?'auto':'0';$('bFs').setAttribute('aria-expanded',!p.hidden)});
+document.addEventListener('pointerdown',e=>{if(!$('fsp').hidden&&!e.target.closest('.fsw')){$('fsp').hidden=true;$('bFs').setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsp').hidden){$('fsp').hidden=true;$('bFs').setAttribute('aria-expanded','false')}});
+fsApply();
 fillForm();render();renderDocBar();lastJ=JSON.stringify(st);
 holStatus();holFetch();
 try{document.fonts.ready.then(()=>schedFit())}catch(e){}
