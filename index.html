@@ -453,11 +453,19 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 
 .offl{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;background:light-dark(#fdf3e1,#3b2f17);color:light-dark(#8a5a00,#f0c674);border:1px solid light-dark(#f0d9a8,#6b5420);vertical-align:2px}
 .offl[hidden]{display:none}
+
+.defp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 10px}
+.defp button.arm{border-color:#b3261e;color:#b3261e;font-weight:600}
+.ratet{width:100%;border-collapse:collapse;font-size:13.5px}
+.ratet th,.ratet td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ratet th:first-child,.ratet td:first-child{text-align:left;white-space:normal}
+.ratet th{color:var(--mute);font-weight:500;font-size:12.5px}
+.ratet td.no{color:var(--mute)}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1202-A<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1202-B<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -618,13 +626,14 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 
     <fieldset>
       <legend>② 每日房價（每間每晚）</legend>
-      <p class="hint ls-only" style="margin:0">長住模式下，每晚的房型與房價在「日期與房型」分頁的每晚表格中填寫。</p>
+      <p class="hint ls-only" style="margin:0">長住模式下，每晚的房型與房價在「日期與房型」分頁的每晚表格中填寫；選了房型、房價留空時，會自動帶入預設房價。</p>
       <div class="qf nm-only">
         <div><label class="lbl" for="qfP">快速填入金額</label><input id="qfP" type="number" min="0" inputmode="numeric" placeholder="例：4800"></div>
         <div><label class="lbl" for="qfR">房型</label><select id="qfR"></select></div>
         <div><label class="lbl" for="qfD">日期</label><select id="qfD"><option value="all">全部日期</option><option value="wd">只填平日晚</option><option value="we">只填假日晚（週六、連假）</option><option value="empty">只填空白格</option></select></div>
         <button type="button" class="pri" id="qfGo">填入</button>
       </div>
+      <div class="defp"><button type="button" class="sm" id="bDefP">全部重新套用預設房價</button><span class="hint" id="defpMsg"></span></div>
       <div class="pg-wrap nm-only"><table class="pg" id="pg"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
       <p id="pgMsg"></p>
       <p class="hint" style="margin-top:8px">每格填一晚的價格。按 Enter 跳到下一晚；可從 Excel 或訂房系統整欄複製後，直接貼到第一格。灰底列為「假日晚」：每週六晚，加上國定連續假期（例如端午、中秋）中隔天也放假的晚上，依政府行政機關辦公日曆表自動判斷。</p>
@@ -694,6 +703,9 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
       <div class="rtmap" id="rtMap"></div>
       <button type="button" id="bRt" style="width:100%;margin-top:8px">＋ 新增房型對照</button>
       <datalist id="rtList"></datalist>
+      <p class="lbl" style="margin:18px 0 6px">預設房價（統一設定 🔒）</p>
+      <p class="hint" style="margin:0 0 10px">選房型時，空白的晚上會自動帶入：平日晚用「平日」、週六晚用「週六」、連續假期晚用「連假」（沒設就往前一欄找）。已手動輸入的價格不會被覆蓋。價格由管理者統一設定，所有櫃檯電腦相同。</p>
+      <div id="rateTbl"></div>
 
       <p class="lbl" style="margin:24px 0 6px">備份與匯入</p>
       <p class="hint" style="margin:0 0 10px">把這台電腦上的全部單據和飯店設定，存成一個備份檔。換電腦、換開啟方式，或定期保存時使用。備份檔裡有客人資料，請存放在安全的地方，不要寄給外人。</p>
@@ -898,7 +910,12 @@ const OFFICIAL={ver:'2026-11-28-3',
       {zh:'高級家庭房',en:'Superior Family'},
       {zh:'雙床房 - 無窗',en:'Twin Room without Window'},
       {zh:'雙人房 - 無窗',en:'Double Room without Window'}]},
-  rt:[] /* 所有飯店共用的房型（目前沒有） */};
+  rt:[] /* 所有飯店共用的房型（目前沒有） */,
+  /* 預設房價（統一設定）：房型中文名稱 → [平日, 週六, 連假]；留空表示沒有預設 */
+  rates:{
+    ent:{},
+    twin:{}
+  }};
 const LOCK_KEYS=['name','en','addr','addrEn','tel','fax','annexTag','annexTagEn','annexNote','annexNoteEn'];
 const offVal=(hid,k)=>{const o=OFFICIAL.hotels[hid];return o&&o[k]!=null&&String(o[k]).trim()!==''?o[k]:null};
 const isLocked=(hid,k)=>offVal(hid,k)!==null;
@@ -907,6 +924,19 @@ cfg.hotels.forEach(h=>LOCK_KEYS.forEach(k=>{const v=offVal(h.id,k);if(v!==null)h
 {const demo=[['標準單人房','Standard Single'],['標準雙人房','Standard Double'],['豪華雙人房','Deluxe Double'],['豪華雙床房','Deluxe Twin'],['家庭四人房','Family Quad'],['行政套房','Executive Suite']];
  cfg.rt=cfg.rt.filter(x=>!demo.some(([z,e])=>x.zh===z&&x.en===e));try{localStorage.setItem('hotelQuoteCfg',JSON.stringify(cfg))}catch(e){}}
 const offRT=()=>[...(OFFICIAL.rtBy[curHotel().id]||[]),...OFFICIAL.rt];
+/* ---------- 預設房價 ---------- */
+const RATE_K=['平日','週六','連假'];
+const curRates=()=>{const R0=OFFICIAL.rates||{},id=curHotel().id;return R0[id]||(id==='seh'?R0.twin:null)||{}};
+/* 0 平日晚、1 週六晚、2 連續假期晚 */
+const nightKind=d=>!isWe(d)?0:(holName(d)?2:1);
+const defPrice=(type,d)=>{const a=curRates()[String(type||'').trim()];if(!a)return'';const k=nightKind(d);
+  const v=k===2?(a[2]||a[1]||a[0]):k===1?(a[1]||a[0]):a[0];return v?String(v):''};
+const hasRates=()=>Object.keys(curRates()).length>0;
+/* 只填空白的晚上；若某晚的價格正好是「舊房型的預設價」（沒被手動改過），換房型時一併換成新房型的預設價 */
+function autoRoom(r,oldType){let k=0;nightList().forEach(d=>{const cur=r.p[d],nv=defPrice(r.type,d);if(!nv)return;
+  const empty=cur===undefined||cur==='',wasDef=oldType!==undefined&&oldType!==r.type&&cur!==undefined&&String(cur)===defPrice(oldType,d);
+  if((empty||wasDef)&&String(cur)!==nv){r.p[d]=nv;k++}});return k}
+function autoAll(){let k=0;st.rooms.forEach(r=>{k+=autoRoom(r)});((st.ls&&st.ls.on&&st.ls.rooms)||[]).forEach(r=>Object.keys(r.n||{}).forEach(d=>{const x=r.n[d];if(x&&x.t&&(x.p===undefined||x.p==='')){const v=defPrice(x.t,d);if(v){x.p=v;k++}}}));return k}
 const effRT=()=>{const o=offRT();return[...o,...cfg.rt.filter(x=>!o.some(y=>y.zh===x.zh))]};
 /* 單據開立時記下當時的飯店資料與房型對照；之後統一設定更新，舊單據不會自動改變 */
 const snapHS=()=>{const H=curHotel(),h={};LOCK_KEYS.forEach(k=>{if(H[k]!=null)h[k]=H[k]});return{ver:OFFICIAL.ver,hid:H.id,h,rt:JSON.parse(JSON.stringify(effRT()))}};
@@ -1256,10 +1286,10 @@ frm.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset.k){st.v[el.dataset.k]=el.value;if(el.dataset.k==='dIn'||el.dataset.k==='dOut'){
       if(el.dataset.k==='dIn'&&st.v.dIn&&(!st.v.dOut||st.v.dOut<=st.v.dIn)){st.v.dOut=addDay(st.v.dIn,1);$('dOut').value=st.v.dOut}
-      renderGrid();renderLS();holFetch();rpRender()}}
+      autoAll();renderGrid();renderLS();holFetch();rpRender()}}
   else if(el.dataset.gr!==undefined){setPrice(+el.dataset.gr,el.dataset.date,el.value);el.classList.toggle('empty',clean(el.value)==='');updateGridMeta()}
-  else if(el.dataset.r!==undefined){const i=+el.dataset.r,rr=st.rooms[i];if(el.dataset.f==='type'&&rr.en&&rr.en===mapEn(rr.type)){rr.en='';const ei=$('re'+i);if(ei)ei.value=''}rr[el.dataset.f]=el.value;
-    if(el.dataset.f==='type'){const h=$('gh'+i);if(h)h.textContent=el.value||'房型 '+(i+1);renderQF();updRoomEnPh()}}
+  else if(el.dataset.r!==undefined){const i=+el.dataset.r,rr=st.rooms[i],old=rr.type;if(el.dataset.f==='type'&&rr.en&&rr.en===mapEn(rr.type)){rr.en='';const ei=$('re'+i);if(ei)ei.value=''}rr[el.dataset.f]=el.value;
+    if(el.dataset.f==='type'){const h=$('gh'+i);if(h)h.textContent=el.value||'房型 '+(i+1);renderQF();updRoomEnPh();if(autoRoom(rr,old)){renderGrid();toast('已帶入「'+rr.type+'」的預設房價（可再修改）')}}}
   else if(el.dataset.x!==undefined){st.extras[+el.dataset.x][el.dataset.f]=el.value}
   else if(el.dataset.s){st.s[el.dataset.s]=el.checked?1:0;syncS(el.dataset.s)}
   else if(el.dataset.sinv){st.s[el.dataset.sinv]=el.checked?0:1;syncS(el.dataset.sinv)}
@@ -1384,7 +1414,8 @@ $('lsSw').addEventListener('click',()=>{const b=$('lsSw');st.ls=st.ls||{on:0,roo
   applyLSMode();renderLS();render();toast(st.ls.on?'已切換為長住模式':'已切換回一般模式（長住模式的內容會保留）')});
 $('lsAddRoom').addEventListener('click',()=>{st.ls.rooms.push({id:uid(),n:{}});renderLS();render();toast('已新增一間房，請用「整段填入」填寫')});
 $('lsBox').addEventListener('input',e=>{const el=e.target;if(el.dataset.lsn===undefined)return;e.stopPropagation();
-  const tr=el.closest('tr'),ri=+tr.dataset.lr,d=tr.dataset.d,r=st.ls.rooms[ri];r.n=r.n||{};r.n[d]=r.n[d]||{};r.n[d][el.dataset.f]=el.value;
+  const tr=el.closest('tr'),ri=+tr.dataset.lr,d=tr.dataset.d,r=st.ls.rooms[ri];r.n=r.n||{};r.n[d]=r.n[d]||{};const x=r.n[d],old=x.t;x[el.dataset.f]=el.value;
+  if(el.dataset.f==='t'){const nv=defPrice(x.t,d);if(nv&&(x.p===undefined||x.p===''||String(x.p)===defPrice(old,d))){x.p=nv;const pi=tr.querySelector('[data-f="p"]');if(pi)pi.value=nv}}
   lsRefreshRoom(ri);render()},true);
 $('lsBox').addEventListener('click',e=>{const el=e.target;
   if(el.matches('[data-lsck]')){const tr=el.closest('tr'),ri=+tr.dataset.lr,di=+tr.dataset.di,S=lsSel[ri]=lsSel[ri]||new Set(),days=nightList();
@@ -1397,11 +1428,11 @@ $('lsBox').addEventListener('click',e=>{const el=e.target;
     document.querySelectorAll(`#lsRooms tr[data-lr="${ri}"]`).forEach(t=>{const on=S.has(t.dataset.d);t.classList.toggle('sel',on);t.querySelector('[data-lsck]').checked=on});lsSelCount(ri);return}
   if(d.lsgo!==undefined){const ri=+d.lsgo,box=document.querySelector(`[data-fill="${ri}"]`),g=k=>{const i=box.querySelector(`[data-ff="${k}"]`);return i?i.value.trim():''};
     const v={t:g('t'),no:g('no'),p:g('p'),x:g('x')};if(!v.t&&!v.p){toast('請先填房型或房價');return}
-    const r=st.ls.rooms[ri];r.n=r.n||{};nightList().forEach(x=>{r.n[x]={t:v.t,no:v.no,p:v.p,x:v.x,w:''}});renderLS();render();toast('已填入全部日期，接著可以調整換房的日期');return}
+    const r=st.ls.rooms[ri];r.n=r.n||{};let dp=0;nightList().forEach(x=>{const pp=v.p||defPrice(v.t,x);if(!v.p&&pp)dp++;r.n[x]={t:v.t,no:v.no,p:pp,x:v.x,w:''}});renderLS();render();toast(dp?'已填入全部日期，房價依預設價（平日／週六／連假）帶入':'已填入全部日期，接著可以調整換房的日期');return}
   if(d.lsap!==undefined){const ri=+d.lsap,S=lsSel[ri]||new Set();if(!S.size){toast('請先在表格中勾選要調整的日期');return}
     const box=document.querySelector(`[data-bat="${ri}"]`),v={};box.querySelectorAll('[data-bf]').forEach(i=>{if(i.value.trim()!=='')v[i.dataset.bf]=i.value.trim()});
     if(!Object.keys(v).length){toast('請填要改成的房型、房價或原因');return}
-    const r=st.ls.rooms[ri];r.n=r.n||{};S.forEach(x=>{r.n[x]={...(r.n[x]||{}),...v}});const k=S.size;lsSel[ri]=new Set();renderLS();render();toast(`已調整 ${k} 晚`);return}
+    const r=st.ls.rooms[ri];r.n=r.n||{};S.forEach(x=>{const o=r.n[x]||{},nv={...o,...v};if(v.t&&v.p===undefined){const dp=defPrice(v.t,x);if(dp&&(o.p===undefined||o.p===''||String(o.p)===defPrice(o.t,x)))nv.p=dp}r.n[x]=nv});const k=S.size;lsSel[ri]=new Set();renderLS();render();toast(`已調整 ${k} 晚`);return}
   if(d.lsrm!==undefined){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認移除';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='移除這間房'}},3000);return}
     st.ls.rooms.splice(+d.lsrm,1);renderLS();render();toast('已移除這間房')}});
 const fk=()=>st.type+'_'+st.lang;
@@ -1472,7 +1503,7 @@ function renderRtMap(){
     <button type="button" class="x" data-rtrm="${i}" aria-label="刪除房型對照 ${i+1}">✕</button></div>`).join(''):(offRT().length?'':'<div class="empty">尚未設定任何房型。</div>'));
   updRtList();
 }
-function updRtList(){$('rtList').innerHTML=effRT().filter(x=>x.zh.trim()).map(x=>`<option value="${esc(x.zh)}">${esc(x.en)}</option>`).join('')}
+function updRtList(){$('rtList').innerHTML=effRT().filter(x=>x.zh.trim()).map(x=>`<option value="${esc(x.zh)}">${esc(x.en)}</option>`).join('');try{renderRates()}catch(e){}}
 function updRoomEnPh(){st.rooms.forEach((r,i)=>{const e=$('re'+i);if(e)e.placeholder=mapEn(r.type)||'例：Deluxe Double'})}
 $('rtMap').addEventListener('input',e=>{const el=e.target;if(el.dataset.rt===undefined)return;e.stopPropagation();cfg.rt[+el.dataset.rt][el.dataset.f]=el.value;saveCfg();st.hs=snapHS();updRtList();updRoomEnPh();render()});
 $('rtMap').addEventListener('click',e=>{const i=e.target.closest('[data-rtrm]')?.dataset.rtrm;if(i===undefined)return;cfg.rt.splice(+i,1);saveCfg();renderRtMap();updRoomEnPh();render()});
@@ -1718,7 +1749,22 @@ fsApply();
 /* ---------- 離線使用（只在正式網址啟用；快取的是程式本身，客人資料本來就只在本機） ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 const offUpd=()=>{$('offl').hidden=navigator.onLine;if(navigator.onLine)holFetch()};addEventListener('online',offUpd);addEventListener('offline',offUpd);$('offl').hidden=navigator.onLine;
+
+/* ---------- 預設房價：設定頁顯示、每日房價頁按鈕 ---------- */
+function renderRates(){const H=curHotel(),R0=curRates(),L=offRT().map(x=>x.zh);Object.keys(R0).forEach(k=>{if(!L.includes(k))L.push(k)});
+  const f=v=>v?num(+v):'—';
+  $('rateTbl').innerHTML=`<p class="hint" style="margin:0 0 6px">目前飯店：<b>${esc(H.name||'')}</b></p>`+(hasRates()?`<table class="ratet"><thead><tr><th>房型</th>${RATE_K.map(k=>`<th>${k}</th>`).join('')}</tr></thead><tbody>`+
+    L.map(t=>{const a=R0[t];return`<tr><td>${esc(t)}</td>${[0,1,2].map(i=>a&&a[i]?`<td>${f(a[i])}</td>`:`<td class="no">—</td>`).join('')}</tr>`}).join('')+'</tbody></table>'
+    :'<div class="empty">這間飯店還沒有設定預設房價。請把各房型的「平日／週六／連假」價格交給管理者統一設定。</div>');
+  $('defpMsg').textContent=hasRates()?'會用預設價覆蓋所有晚上（含手動改過的）':'這間飯店尚未設定預設房價';$('bDefP').disabled=false}
+$('bDefP').addEventListener('click',()=>{const b=$('bDefP');if(!hasRates()){toast('這間飯店尚未設定預設房價');return}
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.classList.add('arm');b.textContent='再按一次確認覆蓋';clearTimeout(b._t);b._t=setTimeout(()=>{b.dataset.arm='';b.classList.remove('arm');b.textContent='全部重新套用預設房價'},3000);return}
+  clearTimeout(b._t);b.dataset.arm='';b.classList.remove('arm');b.textContent='全部重新套用預設房價';
+  let k=0,miss=new Set();st.rooms.forEach(r=>nightList().forEach(d=>{const v=defPrice(r.type,d);if(v){r.p[d]=v;k++}else if(r.type)miss.add(r.type)}));
+  ((st.ls&&st.ls.on&&st.ls.rooms)||[]).forEach(r=>Object.keys(r.n||{}).forEach(d=>{const x=r.n[d],v=x&&defPrice(x.t,d);if(v){x.p=v;k++}else if(x&&x.t)miss.add(x.t)}));
+  renderGrid();renderLS();render();toast(`已套用預設房價 ${k} 晚`+(miss.size?`；「${[...miss].join('、')}」沒有預設價`:''))});
 fillForm();render();renderDocBar();lastJ=JSON.stringify(st);
+renderRates();
 holStatus();holFetch();
 try{document.fonts.ready.then(()=>schedFit())}catch(e){}
 }
