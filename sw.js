@@ -2,7 +2,7 @@
    - 程式本身：有網路時一律抓最新版（並存一份），沒網路才用存好的那份 → 自動更新照舊
    - 字型：第一次抓到後存起來，離線也能用
    - 不經手任何客人資料（資料都在瀏覽器本機，從不上傳） */
-const CACHE='hotel-docs-v2';
+const CACHE='hotel-docs-v3';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
