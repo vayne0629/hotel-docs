@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!--CSP-START--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src https://cdn.jsdelivr.net; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'"><!--CSP-END-->
-<title>訂房明細與報價單</title>
+<!--CSP-START--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://cdn.jsdelivr.net; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; worker-src 'self'; manifest-src 'self'; media-src 'none'"><!--CSP-END-->
+<title>飯店單據</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7a1f2b">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -447,11 +450,14 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 .fsr b{font-size:14px;min-width:44px;text-align:right}
 .fsn{font-size:12px;color:var(--mute);margin:6px 0 0;line-height:1.5}
 @media print{.fsp{display:none!important}}
+
+.offl{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;background:light-dark(#fdf3e1,#3b2f17);color:light-dark(#8a5a00,#f0c674);border:1px solid light-dark(#f0d9a8,#6b5420);vertical-align:2px}
+.offl[hidden]{display:none}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1130-C</small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1202-A<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -1708,6 +1714,10 @@ $('bFs').addEventListener('click',()=>{const p=$('fsp');p.hidden=!p.hidden;fspSi
 document.addEventListener('pointerdown',e=>{if(!$('fsp').hidden&&!e.target.closest('.fsw')&&!e.target.closest('#fsp')){$('fsp').hidden=true;$('bFs').setAttribute('aria-expanded','false')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fsp').hidden){$('fsp').hidden=true;$('bFs').setAttribute('aria-expanded','false')}});
 fsApply();
+
+/* ---------- 離線使用（只在正式網址啟用；快取的是程式本身，客人資料本來就只在本機） ---------- */
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+const offUpd=()=>{$('offl').hidden=navigator.onLine;if(navigator.onLine)holFetch()};addEventListener('online',offUpd);addEventListener('offline',offUpd);$('offl').hidden=navigator.onLine;
 fillForm();render();renderDocBar();lastJ=JSON.stringify(st);
 holStatus();holFetch();
 try{document.fonts.ready.then(()=>schedFit())}catch(e){}
