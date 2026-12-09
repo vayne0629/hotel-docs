@@ -460,11 +460,16 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 .ratet th:first-child,.ratet td:first-child{text-align:left;white-space:normal}
 .ratet th{color:var(--mute);font-weight:500;font-size:12.5px}
 .ratet td.no{color:var(--mute)}
+
+.cbo.cust{color:var(--acc);border-top:1px dashed var(--line);border-radius:0 0 6px 6px;margin-top:2px}
+.cbm{display:inline-flex;align-items:center;gap:6px}
+.cbdel{border:0;background:none;color:var(--mute);width:22px;height:22px;padding:0;border-radius:4px;font-size:12px;line-height:1;cursor:pointer}
+.cbdel:hover{color:#b3261e;background:light-dark(#fdf0ef,#3a1f1e)}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1202-C<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1209-A<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -1397,7 +1402,7 @@ function renderLS(){
       <div class="lsf${pax?' pax':''}" data-fill="${ri}"><input data-ff="t" data-cb="rt" autocomplete="off" placeholder="房型（例：標準雙人房）"><input data-ff="no" placeholder="房號"><input data-ff="p" type="number" min="0" inputmode="numeric" placeholder="每晚房價">${pax?'<input data-ff="x" type="number" min="0" placeholder="人數">':''}<button type="button" class="pri" data-lsgo="${ri}">填入全部日期</button></div></div>
     <div class="lsstep"><span class="lbl">② 調整部分日期：在下表勾選日期（按住 Shift 可選一段），再填要改成的內容</span>
       <div class="lsq"><button type="button" class="sm" data-lssel="we" data-room="${ri}">只選假日晚</button><button type="button" class="sm" data-lssel="all" data-room="${ri}">全選</button><button type="button" class="sm" data-lssel="none" data-room="${ri}">清除選取</button></div>
-      <div class="lsf b${pax?' pax':''}" data-bat="${ri}"><input data-bf="t" data-cb="rt" autocomplete="off" placeholder="改成房型"><input data-bf="no" placeholder="房號"><input data-bf="p" type="number" min="0" inputmode="numeric" placeholder="房價">${pax?'<input data-bf="x" type="number" min="0" placeholder="人數">':''}<input data-bf="w" data-cb="why" autocomplete="off" placeholder="原因（例：原房型客滿）"><button type="button" class="pri" data-lsap="${ri}">套用到已選 ${n} 晚</button></div></div>
+      <div class="lsf b${pax?' pax':''}" data-bat="${ri}"><input data-bf="t" data-cb="rt" autocomplete="off" placeholder="改成房型"><input data-bf="no" placeholder="房號"><input data-bf="p" type="number" min="0" inputmode="numeric" placeholder="房價">${pax?'<input data-bf="x" type="number" min="0" placeholder="人數">':''}<input data-bf="w" data-cb="why" autocomplete="off" placeholder="原因（可選或自己打字）"><button type="button" class="pri" data-lsap="${ri}">套用到已選 ${n} 晚</button></div></div>
     <div class="lsgrid-wrap"><table class="lsgrid"><colgroup><col class="ck"><col class="dt"><col class="ty"><col class="no"><col class="pr">${pax?'<col class="px">':''}<col class="wy"></colgroup><thead><tr><th></th><th>日期</th><th>房型</th><th>房號</th><th>房價</th>${pax?'<th>人數</th>':''}<th>換房原因</th></tr></thead><tbody>
       ${days.length?days.map((d,di)=>lsRow(ri,d,di,r,main,pax)).join(''):`<tr><td colspan="7" style="padding:12px;color:var(--mute)">請先選擇入住與退房日期</td></tr>`}</tbody></table></div>
     <div class="lssum" id="lssum${ri}">${lsSummary(ri)}</div></div>`}).join('');
@@ -1697,22 +1702,29 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RP.el&&!RP.el.hidde
 /* ---------- 房型下拉選單：點一下列出全部，打字才篩選 ---------- */
 const CB={el:null,inp:null,items:[],act:-1,busy:false};
 const WHY=['原房型客滿','加一人入住','減少一人','客人要求'];
-const cbSrc=inp=>inp.dataset.cb==='why'?WHY.map(z=>({zh:z,en:''})):effRT().filter(x=>x.zh.trim());
+/* 自訂換房原因：用過的會記在這台電腦（最多 8 個），清單裡可刪除 */
+let WHYC=[];try{WHYC=JSON.parse(localStorage.getItem('hotelQuoteWhy')||'[]').filter(x=>typeof x==='string').slice(0,8)}catch(e){WHYC=[]}
+const whySave=()=>{try{localStorage.setItem('hotelQuoteWhy',JSON.stringify(WHYC))}catch(e){}};
+function whyRemember(v){v=String(v||'').trim();if(!v||WHY.includes(v)||v.length>40)return;WHYC=[v,...WHYC.filter(x=>x!==v)].slice(0,8);whySave()}
+const cbSrc=inp=>inp.dataset.cb==='why'?[...WHY.map(z=>({zh:z,en:''})),...WHYC.map(z=>({zh:z,en:'自訂',mine:1}))]:effRT().filter(x=>x.zh.trim());
 function cbOpen(inp,filter){const all=cbSrc(inp),q=filter?inp.value.trim().toLowerCase():'';
   const L=q?all.filter(x=>(x.zh+' '+(x.en||'')).toLowerCase().includes(q)):all;
   if(!L.length){cbClose();return}
   if(!CB.el){const el=CB.el=document.createElement('div');el.className='cbx';el.setAttribute('role','listbox');el.hidden=true;document.body.append(el);
     el.addEventListener('mousedown',e=>e.preventDefault());
-    el.addEventListener('click',e=>{const o=e.target.closest('[data-cbi]');if(o)cbPick(+o.dataset.cbi)})}
-  CB.inp=inp;CB.items=L;CB.act=L.findIndex(x=>x.zh===inp.value);
-  CB.el.innerHTML=(q?'':`<div class="cbh">${inp.dataset.cb==='why'?'常用原因':'全部房型'}（共 ${L.length} 項，打字可篩選）</div>`)+L.map((x,i)=>`<div class="cbo${i===CB.act?' act':''}${x.zh===inp.value?' cur':''}" data-cbi="${i}" role="option">${esc(x.zh)}${x.en?`<small>${esc(x.en)}</small>`:''}</div>`).join('');
+    el.addEventListener('click',e=>{const d=e.target.closest('[data-cbdel]');if(d){e.stopPropagation();WHYC=WHYC.filter(x=>x!==d.dataset.cbdel);whySave();if(CB.inp)cbOpen(CB.inp,false);return}const o=e.target.closest('[data-cbi]');if(o)cbPick(+o.dataset.cbi)})}
+  const why=inp.dataset.cb==='why';if(why&&!q)L.push({zh:'✎ 自訂原因（自己打字）',custom:1});
+  CB.inp=inp;CB.items=L;CB.act=L.findIndex(x=>!x.custom&&x.zh===inp.value);
+  CB.el.innerHTML=(q?'':`<div class="cbh">${why?'常用原因（也可以直接打字）':'全部房型'}（共 ${L.filter(x=>!x.custom).length} 項，打字可篩選）</div>`)+L.map((x,i)=>`<div class="cbo${i===CB.act?' act':''}${!x.custom&&x.zh===inp.value?' cur':''}${x.custom?' cust':''}" data-cbi="${i}" role="option"><span>${esc(x.zh)}</span>${x.mine?`<span class="cbm"><small>自訂</small><button type="button" class="cbdel" data-cbdel="${esc(x.zh)}" aria-label="從清單移除「${esc(x.zh)}」" title="從清單移除">✕</button></span>`:x.en?`<small>${esc(x.en)}</small>`:''}</div>`).join('');
   CB.el.hidden=false;cbPos();const ac=CB.el.querySelector('.act');if(ac)ac.scrollIntoView({block:'nearest'})}
 function cbPos(){if(!CB.el||CB.el.hidden||!CB.inp)return;const Z=UIZ(),r=CB.inp.getBoundingClientRect();if(!r.width){cbClose();return}
   const w=Math.max(r.width,240*Z);CB.el.style.minWidth=w/Z+'px';CB.el.style.left=Math.max(8,Math.min(r.left,innerWidth-8-w))/Z+'px';
   const below=innerHeight-r.bottom-8,above=r.top-8,up=below<180*Z&&above>below;const mh=Math.min(300*Z,Math.max(120*Z,up?above:below));CB.el.style.maxHeight=mh/Z+'px';
   const h=Math.min(CB.el.scrollHeight*Z,mh);CB.el.style.top=(up?r.top-h-2:r.bottom+2)/Z+'px'}
 function cbClose(){if(CB.el)CB.el.hidden=true;CB.inp=null}
-function cbPick(i){const x=CB.items[i],inp=CB.inp;if(!x||!inp)return;inp.value=x.zh;CB.busy=true;
+function cbPick(i){const x=CB.items[i],inp=CB.inp;if(!x||!inp)return;
+  if(x.custom){CB.busy=true;inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));CB.busy=false;inp.placeholder='請輸入換房原因';cbClose();inp.focus();toast('請直接輸入換房原因，打好後會記在清單裡，下次可以直接選');return}
+  inp.value=x.zh;CB.busy=true;
   inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));CB.busy=false;cbClose()}
 function cbMove(k){if(!CB.items.length)return;CB.act=(CB.act+k+CB.items.length)%CB.items.length;CB.el.querySelectorAll('[data-cbi]').forEach((o,i)=>o.classList.toggle('act',i===CB.act));const ac=CB.el.querySelector('.act');if(ac)ac.scrollIntoView({block:'nearest'})}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('[data-cb]'))cbOpen(t,false);else if(CB.inp&&t!==CB.inp)cbClose()});
@@ -1723,6 +1735,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!(t.matches&&t.match
   else if(e.key==='Enter'&&open&&CB.act>=0){e.preventDefault();e.stopPropagation();cbPick(CB.act)}
   else if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();cbClose()}
   else if(e.key==='Tab')cbClose()},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('[data-cb="why"]'))whyRemember(t.value)},true);
 document.addEventListener('focusout',e=>{if(e.target===CB.inp)setTimeout(()=>{if(CB.inp&&document.activeElement!==CB.inp)cbClose()},0)});
 addEventListener('scroll',()=>{cbPos();rpPlace()},true);addEventListener('resize',()=>{cbPos();if(RP.el&&!RP.el.hidden)rpRender()});
 
