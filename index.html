@@ -508,11 +508,16 @@ tr.gap td{text-align:center!important;color:#6b6a70;font-style:italic;background
 .fxr .x{width:30px;height:30px;padding:0}
 .fxb{display:flex;gap:6px;flex-wrap:wrap}
 table.fxt tr.fxg td{border-top:1px solid #d9d8dc}
+
+.kv.wide{grid-column:1/-1}
+.kv.wide>span{display:flex;flex-direction:column;gap:2px}
+.sline{display:flex;gap:18px;align-items:baseline}
+.sline .sn{white-space:nowrap}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1230-D<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1230-E<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -1170,10 +1175,18 @@ function render(sim){
   const roomsTxt=rMin!==rMax?(en?`${rMin}–${rMax} rooms (varies by date)`:`${rMin}～${rMax} 間（依日期不同）`):(rMax?t.rN(rMax):'');
   const q=ty==='quote',srcName=v.src==='其他'?(v.srcOther||t.other):v.src;
   const pm=t.payMap[v.pay],payTxt=typeof pm==='function'?(ty==='book'?(en?'Prepaid':'已預付'):pm(srcName)):(pm||v.pay);
-  const sf=[[s.sCin,q?t.ecin:t.cin,fD(v.dIn)],[s.sCout,q?t.ecout:t.cout,fD(v.dOut)],[s.sNights,t.nights,c.n?t.nN(c.n):''],[s.sNights&&SR.length,en?'Stay Periods':'住宿期間',(st.v.seg||[]).map(g=>fSk(g.a)+(en?' – ':'～')+fSk(g.b)).join(en?', ':'、')],[s.sRooms,t.rooms,roomsTxt],
+  /* 住宿日期與晚數放在同一行；有多段就一段一行 */
+  const fDs=(x,ref)=>{if(!x)return'';const d=new Date(x+'T00:00');if(en)return d.toLocaleDateString('en-US',ref&&ref.slice(0,4)===x.slice(0,4)?{month:'short',day:'numeric'}:{year:'numeric',month:'short',day:'numeric'})+' ('+d.toLocaleDateString('en-US',{weekday:'short'})+')';
+    return (ref&&ref.slice(0,4)===x.slice(0,4)?'':x.slice(0,4)+'/')+`${x.slice(5,7)}/${x.slice(8,10)}（${W[d.getDay()]}）`};
+  const segL=(st.v.seg&&st.v.seg.length>1?st.v.seg:[{a:v.dIn,b:v.dOut}]).filter(g=>g.a&&g.b);
+  const nOf=g=>Math.max(0,Math.round((new Date(g.b+'T00:00')-new Date(g.a+'T00:00'))/864e5));
+  const stayHtml=segL.map(g=>`<div class="sline"><span>${esc((s.sCin!==0||s.sCout!==0)?((s.sCin!==0?fDs(g.a):'')+(s.sCin!==0&&s.sCout!==0?' – ':'')+(s.sCout!==0?fDs(g.b,s.sCin!==0?g.a:''):'')):'')}</span>${s.sNights?`<span class="sn">${esc(t.nN(nOf(g)))}</span>`:''}</div>`).join('');
+  const sf=[];
+  const stayRow=(s.sCin||s.sCout||s.sNights)&&segL.length?`<div class="kv wide"><b>${en?'Dates of Stay':(q?'預計住宿':'住宿日期')}</b><span>${stayHtml}</span></div>`:'';
+  sf.push(...[[s.sRooms,t.rooms,roomsTxt],
     [s.docInfo&&s.sSrc&&ty==='stay',t.src,srcName],[s.docInfo&&s.sSrcNo&&ty==='stay',t.srcNo,v.srcNo],[s.docInfo&&s.sVia&&ty==='book',t.via,t.viaMap[v.via]||v.via],
-    [s.docInfo&&s.sPay&&ty!=='quote',t.pay,payTxt],[s.docInfo&&s.sValid&&q,t.valid,fD(validTo)],[s.sAnnex&&anyAx&&(en?(HH.annexNoteEn||HH.annexNote):HH.annexNote),en?'Check-in at':'入住地點',en?(HH.annexNoteEn||HH.annexNote):HH.annexNote],[s.sStaff&&v.hStaff,t.staff,v.hStaff]].filter(x=>x[0]);
-  $('pStay').innerHTML=sf.map(x=>kv(x[1],x[2])).join('')+(s.docInfo?cust(v.dx).join(''):'');
+    [s.docInfo&&s.sPay&&ty!=='quote',t.pay,payTxt],[s.docInfo&&s.sValid&&q,t.valid,fD(validTo)],[s.sAnnex&&anyAx&&(en?(HH.annexNoteEn||HH.annexNote):HH.annexNote),en?'Check-in at':'入住地點',en?(HH.annexNoteEn||HH.annexNote):HH.annexNote],[s.sStaff&&v.hStaff,t.staff,v.hStaff]].filter(x=>x[0]));
+  $('pStay').innerHTML=stayRow+sf.map(x=>kv(x[1],x[2])).join('')+(s.docInfo?cust(v.dx).join(''):'');
   $('pStayH').classList.toggle('hide',!$('pStay').innerHTML);$('pStay').classList.toggle('hide',!$('pStay').innerHTML);
 
   /* 房型摘要 */
