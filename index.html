@@ -465,11 +465,22 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 .cbm{display:inline-flex;align-items:center;gap:6px}
 .cbdel{border:0;background:none;color:var(--mute);width:22px;height:22px;padding:0;border-radius:4px;font-size:12px;line-height:1;cursor:pointer}
 .cbdel:hover{color:#b3261e;background:light-dark(#fdf0ef,#3a1f1e)}
+
+.skipbox{margin:2px 0 14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.skipbox[hidden]{display:none}
+.skiph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px;font-size:13.5px}
+.skiph span{color:var(--mute);font-size:12px}
+.skipchips{display:flex;flex-wrap:wrap;gap:6px}
+.skipchips button{height:auto;min-height:30px;padding:4px 10px;font-size:13px;border-radius:999px;background:none}
+.skipchips button.we{background:var(--wk)}
+.skipchips button.off{background:light-dark(#fdf0ef,#3a1f1e);border-color:#b3261e;color:#b3261e;text-decoration:line-through;text-decoration-thickness:1.5px}
+.skipchips button[disabled]{opacity:.45;cursor:default}
+tr.gap td{text-align:center!important;color:#6b6a70;font-style:italic;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.05) 6px 7px);padding-top:3px!important;padding-bottom:3px!important}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1209-A<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1230-A<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -597,6 +608,10 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
         <div class="f"><label for="dOut">退房日期</label><input id="dOut" data-k="dOut" type="date"><label class="eye"><input type="checkbox" data-s="sCout">顯示</label></div>
       </div>
       <p class="hint" id="nightsHint"></p>
+      <div class="skipbox" id="skipBox" hidden>
+        <div class="skiph"><b>中間有不住的晚上？</b><span>點日期標記成「不住」，再點一次取消（第一晚和最後一晚不能選）</span></div>
+        <div class="skipchips" id="skipChips"></div>
+      </div>
       <div class="lsmode">
         <button type="button" class="gsw" role="switch" id="lsSw" aria-checked="false" aria-label="長住模式"><span class="gtrack"><span class="gknob"></span></span></button>
         <div><b>長住模式</b><span class="hint" style="display:block;margin:0">同一間房中途換房型、換房號或加人時使用，三種單據都可以用。</span></div>
@@ -961,7 +976,12 @@ const stampSz=()=>cfg.stampSizes[curHotel().id]||32;
 const saveCfg=()=>{try{localStorage.setItem('hotelQuoteCfg',JSON.stringify(cfg))}catch(e){}};
 const mapEn=zh=>{const k=String(zh||'').trim();if(!k)return'';const f=L=>(L||[]).find(x=>String(x.zh).trim()===k);const m=f(st&&st.hs&&st.hs.rt)||f(effRT());return m?m.en.trim():''};
 
-function nightList(){const a=st.v.dIn,b=st.v.dOut;if(!a||!b)return[];const out=[];for(let d=a,k=0;d<b&&k<200;d=addDay(d,1),k++)out.push(d);return out}
+function allNights(){const a=st.v.dIn,b=st.v.dOut;if(!a||!b)return[];const out=[];for(let d=a,k=0;d<b&&k<200;d=addDay(d,1),k++)out.push(d);return out}
+/* 中間不住的晚上：只能是第一晚與最後一晚以外的日子 */
+function skipSet(){const A=allNights(),mid=new Set(A.slice(1,-1));return new Set((st.v.skip||[]).filter(d=>mid.has(d)))}
+function nightList(){const S=skipSet();return allNights().filter(d=>!S.has(d))}
+/* 把不住的晚上分成連續的段落：[{a,b,back}]，back＝再次入住日 */
+function skipRuns(){const S=[...skipSet()].sort(),out=[];S.forEach(d=>{const L=out[out.length-1];if(L&&addDay(L.b,1)===d)L.b=d;else out.push({a:d,b:d})});out.forEach(r=>{r.back=addDay(r.b,1)});return out}
 
 /* ---------- form: rooms ---------- */
 function renderRooms(){
@@ -1001,7 +1021,7 @@ function renderGrid(){
   const days=nightList(),g=$('pg');
   if(!days.length){g.tHead.innerHTML='';g.tBodies[0].innerHTML='<tr><td style="padding:16px;color:var(--mute)">請先選擇入住與退房日期</td></tr>';g.tFoot.innerHTML='';updateGridMeta();return}
   g.tHead.innerHTML='<tr><th>日期</th>'+st.rooms.map((r,i)=>`<th><span class="rt" id="gh${i}">${esc(r.type||'房型 '+(i+1))}</span>每間每晚<button type="button" class="sm fill" data-fill="${i}" title="把上方最近一個價格往下填入空白格">↓ 往下補齊</button></th>`).join('')+'</tr>';
-  g.tBodies[0].innerHTML=days.map((d,di)=>`<tr class="${isWe(d)?'we':''}"><td class="d">${fmtS(d)}${nightTag(d)?`<small class="hn">${esc(nightTag(d))}</small>`:''}</td>`+
+  g.tBodies[0].innerHTML=days.map((d,di)=>(di&&addDay(days[di-1],1)!==d?`<tr class="gap"><td colspan="${st.rooms.length+1}">${fmtS(addDay(days[di-1],1))}${addDay(days[di-1],2)!==d?' – '+fmtS(addDay(d,-1)):''}　不住宿</td></tr>`:'')+`<tr class="${isWe(d)?'we':''}"><td class="d">${fmtS(d)}${nightTag(d)?`<small class="hn">${esc(nightTag(d))}</small>`:''}</td>`+
     st.rooms.map((r,i)=>{const v=r.p[d]??'';return `<td><input class="${v===''?'empty':''}" data-gr="${i}" data-gd="${di}" data-date="${d}" inputmode="numeric" value="${esc(v?num(+v):'')}" aria-label="${esc((r.type||'房型')+' '+fmtS(d))}"></td>`}).join('')+'</tr>').join('');
   updateGridMeta();
 }
@@ -1021,7 +1041,7 @@ function calcLS(days){
     const per=days.map(d=>{const e=N[d]||{};const t=String(e.t||'').trim(),hasP=e.p!==undefined&&e.p!==null&&String(e.p).trim()!=='';return{d,t,p:+e.p||0,no:String(e.no||'').trim(),x:String(e.x||'').trim(),w:String(e.w||'').trim(),has:!!t&&hasP}});
     const cnt={};per.forEach(x=>{if(x.t)cnt[x.t]=(cnt[x.t]||0)+1});const main=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'';
     const segs=[];per.forEach(x=>{const k=[x.t,x.has?x.p:'?',x.no,st.s.lsPax?x.x:'',x.w].join('|'),L=segs[segs.length-1];
-      if(L&&L.k===k){L.b=x.d;L.n++}else segs.push({k,a:x.d,b:x.d,n:1,t:x.t,p:x.p,no:x.no,x:x.x,w:x.w,has:x.has})});
+      if(L&&L.k===k&&addDay(L.b,1)===x.d){L.b=x.d;L.n++}else segs.push({k,a:x.d,b:x.d,n:1,t:x.t,p:x.p,no:x.no,x:x.x,w:x.w,has:x.has})});
     return{per,segs,main,sub:per.reduce((a,x)=>a+x.p,0),miss:per.filter(x=>!x.has).length}});
   return rooms;
 }
@@ -1046,7 +1066,7 @@ function calc(){
 /* ---------- sheet ---------- */
 function dayGroups(c,merge){
   const out=[];c.days.forEach((d,di)=>{const key=c.lines.map(l=>l.per[di].has?l.per[di].p:'x').join('|'),last=out[out.length-1];
-    if(merge&&last&&last.key===key){last.b=d;last.n++;last.we=last.we&&isWe(d)}else out.push({key,a:d,b:d,n:1,i:di,we:isWe(d)})});
+    if(merge&&last&&last.key===key&&addDay(last.b,1)===d){last.b=d;last.n++;last.we=last.we&&isWe(d)}else out.push({key,a:d,b:d,n:1,i:di,we:isWe(d)})});
   return out;
 }
 function render(sim){
@@ -1058,7 +1078,7 @@ function render(sim){
   const rName=l=>en?(l.en||mapEn(l.type)||mapEn(baseT(l))||baseT(l)):baseT(l);
   const rLabel=l=>esc(rName(l))+(isAx(l)&&!(en&&(l.en||mapEn(l.type)))?`<span class="rtag">${esc(en?(HH.annexTagEn||'Annex'):axTag)}</span>`:'');
   const anyAx=c.ls?c.ls.some(r=>r.per.some(x=>isAx({type:x.t}))):c.lines.some(isAx), xName=x=>en?(x.en||x.name):x.name;
-  $('nightsHint').textContent=c.n?`共 ${c.n} 晚`:'請選擇入住與退房日期';
+  $('nightsHint').textContent=c.n?`共 ${c.n} 晚`+(skipSet().size?`（中間不住 ${skipSet().size} 晚）`:''):'請選擇入住與退房日期';
   const H=docHotel(),hasLogo=!!H.logo;
   const showAx=!!(AX&&AX.logo&&hasLogo&&(anyAx||H.annexLogo));
   $('pLogo2').classList.toggle('hide',!showAx);if(showAx&&$('pLogo2').getAttribute('src')!==AX.logo)$('pLogo2').src=AX.logo;
@@ -1077,6 +1097,13 @@ function render(sim){
   $('sheet').lang=en?'en':'zh-Hant';
 
   const kv=(k,val)=>`<div class="kv"><b>${k}</b><span>${esc(val)||'—'}</span></div>`;
+  const fSk=x=>{const d=new Date(x+'T00:00');return en?d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ('+d.toLocaleDateString('en-US',{weekday:'short'})+')':`${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}（${W[d.getDay()]}）`};
+  const SR=skipRuns();
+  const skipTxt=SR.map(r=>en?`${r.a===r.b?'Night of '+fSk(r.a):'Nights of '+fSk(r.a)+' – '+fSk(r.b)} not included (check out ${fSk(r.a)}, check in again ${fSk(r.back)})`
+    :`${fSk(r.a)}${r.a!==r.b?'～'+fSk(r.b):''}晚不住宿（${fSk(r.a)} 退房，${fSk(r.back)} 再次入住）`).join(en?'; ':'；');
+  /* 每日表格裡，前一段和這一段之間有不住的晚上時，插入一列說明 */
+  const gapRow=(g,cols)=>{const r=SR.find(x=>x.back===g.a);if(!r)return'';const n=Math.round((new Date(r.back+'T00:00')-new Date(r.a+'T00:00'))/864e5);
+    return `<tr class="gap"><td colspan="${cols}">${esc(r.a===r.b?fSk(r.a):fSk(r.a)+' – '+fSk(r.b))}　${en?'No stay'+(n>1?' ('+n+' nights)':''):'不住宿'+(n>1?`（${n} 晚）`:'')}</td></tr>`};
   const co=!!s.co,pv=!!s.priv;
   const cf=co?[['coName','coName'],['coTax','coTax'],['coGuest','coGuest'],['coTel','coTel'],['coFax','coFax'],['coAddr','coAddr']].filter(([k])=>s[k]&&(k!=='coAddr'||v.coAddr)).map(([k,l])=>k==='coAddr'?kv(t[l],v[k]).replace('class="kv"','class="kv wide"'):kv(t[l],v[k])):[];
   const cust=L=>(L||[]).filter(x=>String(x.l||'').trim()||String(x.v||'').trim()).map(x=>kv(esc(x.l||''),x.v));
@@ -1091,7 +1118,7 @@ function render(sim){
   const rooms=c.ls?c.ls.length:c.lines.reduce((a,l)=>a+l.q,0);
   const q=ty==='quote',srcName=v.src==='其他'?(v.srcOther||t.other):v.src;
   const pm=t.payMap[v.pay],payTxt=typeof pm==='function'?(ty==='book'?(en?'Prepaid':'已預付'):pm(srcName)):(pm||v.pay);
-  const sf=[[s.sCin,q?t.ecin:t.cin,fD(v.dIn)],[s.sCout,q?t.ecout:t.cout,fD(v.dOut)],[s.sNights,t.nights,c.n?t.nN(c.n):''],[s.sRooms,t.rooms,rooms?t.rN(rooms):''],
+  const sf=[[s.sCin,q?t.ecin:t.cin,fD(v.dIn)],[s.sCout,q?t.ecout:t.cout,fD(v.dOut)],[s.sNights,t.nights,c.n?t.nN(c.n):''],[s.sNights&&SR.length,en?'Not staying':'中間不住',skipTxt],[s.sRooms,t.rooms,rooms?t.rN(rooms):''],
     [s.docInfo&&s.sSrc&&ty==='stay',t.src,srcName],[s.docInfo&&s.sSrcNo&&ty==='stay',t.srcNo,v.srcNo],[s.docInfo&&s.sVia&&ty==='book',t.via,t.viaMap[v.via]||v.via],
     [s.docInfo&&s.sPay&&ty!=='quote',t.pay,payTxt],[s.docInfo&&s.sValid&&q,t.valid,fD(validTo)],[s.sAnnex&&anyAx&&(en?(HH.annexNoteEn||HH.annexNote):HH.annexNote),en?'Check-in at':'入住地點',en?(HH.annexNoteEn||HH.annexNote):HH.annexNote],[s.sStaff&&v.hStaff,t.staff,v.hStaff]].filter(x=>x[0]);
   $('pStay').innerHTML=sf.map(x=>kv(x[1],x[2])).join('')+(s.docInfo?cust(v.dx).join(''):'');
@@ -1115,7 +1142,7 @@ function render(sim){
     const head=`<tr><th>${t.date}</th>`+c.lines.map(l=>`<th class="n">${rLabel(l)||t.rType}<small>${t.per}${l.q>1?t.xq(l.q):''}</small></th>`).join('')+(dayTot?`<th class="n">${mg?t.rangeTot:t.dayTot}</th>`:'')+'</tr>';
     const body=groups.map(g=>{const di=g.i,tt=c.lines.reduce((a,l)=>a+l.per[di].p*l.q,0)*g.n,anyMiss=c.lines.some(l=>!l.per[di].has);
       const lab=g.n>1?`${fS(g.a)} – ${fS(g.b)}${t.nn(g.n)}`:(mg?fS(g.a)+t.nn(1):fD(g.a));
-      return `<tr class="${g.we?'we':''}"><td>${esc(lab)}</td>`+c.lines.map(l=>`<td class="n">${l.per[di].has?money(l.per[di].p):t.tbd}</td>`).join('')+(dayTot?`<td class="n">${anyMiss?'—':money(tt)}</td>`:'')+'</tr>'}).join('');
+      return gapRow(g,1+c.lines.length+(dayTot?1:0))+`<tr class="${g.we?'we':''}"><td>${esc(lab)}</td>`+c.lines.map(l=>`<td class="n">${l.per[di].has?money(l.per[di].p):t.tbd}</td>`).join('')+(dayTot?`<td class="n">${anyMiss?'—':money(tt)}</td>`:'')+'</tr>'}).join('');
     const foot=showT?`<tr><td>${t.total}</td>`+c.lines.map(l=>`<td class="n">${l.miss?'—':money(l.sub)}</td>`).join('')+(dayTot?`<td class="n">${c.miss?'—':money(c.sub)}</td>`:'')+'</tr>':'';
     $('pDaily').innerHTML=`<div class="sec">${bi(t.daily,o.daily)}</div><table><thead>${head}</thead><tbody>${body}</tbody>${foot?`<tfoot>${foot}</tfoot>`:''}</table><div class="legend">${t.legend(multiQty)}${mg?t.merged:''}</div>`;
   }
@@ -1134,7 +1161,7 @@ function render(sim){
     const notes=[];
     c.ls.forEach((r,ri)=>{
       if(multi)h+=`<tr class="rhead"><td colspan="${cols.length}">${esc(t.roomN(ri+1))}</td></tr>`;
-      r.segs.forEach(g=>{h+=`<tr class="${g.t&&g.t!==r.main?'chg':''}">`+cols.map(([,f,k])=>`<td class="${k}">${f(g)}</td>`).join('')+'</tr>'});
+      r.segs.forEach(g=>{h+=gapRow(g,cols.length);h+=`<tr class="${g.t&&g.t!==r.main?'chg':''}">`+cols.map(([,f,k])=>`<td class="${k}">${f(g)}</td>`).join('')+'</tr>'});
       const items=[];for(let i=1;i<r.segs.length;i++){const a=r.segs[i-1],b=r.segs[i];if(!b.t)continue;
         if(b.t!==a.t){const back=b.t===r.segs[0].t;items.push(en?`${back?'back to':'to'} ${nm(b.t)} on ${fS2(b.a)}`:`${fS2(b.a)} ${back?'換回':'換房至'}${nm(b.t)}`)}
         else if(b.no&&a.no&&b.no!==a.no)items.push(en?`to Room ${b.no} on ${fS2(b.a)}`:`${fS2(b.a)} 改住 ${b.no} 號房`)}
@@ -1146,10 +1173,10 @@ function render(sim){
     $('pDaily').classList.toggle('hide',!showLD);
     if(showLD){
       const keyOf=di=>c.ls.map(r=>{const x=r.per[di];return x.t+'|'+(x.has?x.p:'?')}).join('/');
-      const gs=[];c.days.forEach((d,di)=>{const k=keyOf(di),L=gs[gs.length-1];if(s.merge&&L&&L.k===k){L.b=d;L.n++;L.we=L.we&&isWe(d)}else gs.push({k,a:d,b:d,n:1,i:di,we:isWe(d)})});
+      const gs=[];c.days.forEach((d,di)=>{const k=keyOf(di),L=gs[gs.length-1];if(s.merge&&L&&L.k===k&&addDay(L.b,1)===d){L.b=d;L.n++;L.we=L.we&&isWe(d)}else gs.push({k,a:d,b:d,n:1,i:di,we:isWe(d)})});
       const head=`<tr><th>${t.date}</th>`+c.ls.map((r,ri)=>`<th class="n">${multi?esc(t.roomN(ri+1)):esc(t.perN)}</th>`).join('')+(multi?`<th class="n">${t.dayTot}</th>`:'')+'</tr>';
       const body=gs.map(g=>{const di=g.i;const lab=g.n>1?`${fS2(g.a)} – ${fS2(g.b)}${t.nn(g.n)}`:fD(g.a);
-        return `<tr class="${g.we?'we':''}"><td>${esc(lab)}</td>`+c.ls.map(r=>{const x=r.per[di];return `<td class="n">${x.has?money(x.p):t.tbd}${x.t&&x.t!==r.main?`<small style="display:block;color:#6b6a70">${esc(nm(x.t))}</small>`:''}</td>`}).join('')+(multi?`<td class="n">${c.ls.some(r=>!r.per[di].has)?'—':money(c.ls.reduce((a,r)=>a+r.per[di].p,0)*g.n)}</td>`:'')+'</tr>'}).join('');
+        return gapRow(g,1+c.ls.length+(multi?1:0))+`<tr class="${g.we?'we':''}"><td>${esc(lab)}</td>`+c.ls.map(r=>{const x=r.per[di];return `<td class="n">${x.has?money(x.p):t.tbd}${x.t&&x.t!==r.main?`<small style="display:block;color:#6b6a70">${esc(nm(x.t))}</small>`:''}</td>`}).join('')+(multi?`<td class="n">${c.ls.some(r=>!r.per[di].has)?'—':money(c.ls.reduce((a,r)=>a+r.per[di].p,0)*g.n)}</td>`:'')+'</tr>'}).join('');
       $('pDaily').innerHTML=`<div class="sec">${bi(t.daily,o.daily)}</div><table><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
   }
@@ -1290,7 +1317,7 @@ frm.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset.k){st.v[el.dataset.k]=el.value;if(el.dataset.k==='dIn'||el.dataset.k==='dOut'){
       if(el.dataset.k==='dIn'&&st.v.dIn&&(!st.v.dOut||st.v.dOut<=st.v.dIn)){st.v.dOut=addDay(st.v.dIn,1);$('dOut').value=st.v.dOut}
-      autoAll();renderGrid();renderLS();holFetch();rpRender()}}
+      autoAll();renderSkip();renderGrid();renderLS();holFetch();rpRender()}}
   else if(el.dataset.gr!==undefined){setPrice(+el.dataset.gr,el.dataset.date,el.value);el.classList.toggle('empty',clean(el.value)==='');updateGridMeta()}
   else if(el.dataset.r!==undefined){const i=+el.dataset.r,rr=st.rooms[i],old=rr.type;if(el.dataset.f==='type'&&rr.en&&rr.en===mapEn(rr.type)){rr.en='';const ei=$('re'+i);if(ei)ei.value=''}rr[el.dataset.f]=el.value;
     if(el.dataset.f==='type'){const h=$('gh'+i);if(h)h.textContent=el.value||'房型 '+(i+1);renderQF();updRoomEnPh();if(autoRoom(rr,old)){renderGrid();toast('已帶入「'+rr.type+'」的預設房價（可再修改）')}}}
@@ -1463,7 +1490,7 @@ $('bStdNote').addEventListener('click',()=>{const n=stdNote(st.hid||cfg.cur);if(
 const CLR={0:()=>{st.v.issued=today();st.v.hStaff=''},
   1:()=>{['gName','gMobile','gFax','gEmail'].forEach(k=>st.v[k]='');st.v.gx=[]},
   2:()=>{['coName','coTax','coGuest','coTel','coFax','coAddr'].forEach(k=>st.v[k]='');st.v.cx=[]},
-  3:()=>{st.v.dIn=today();st.v.dOut=addDay(today(),1);st.rooms=[{id:uid(),type:'',en:'',no:'',qty:'1',p:{}}];if(st.ls)st.ls.rooms=st.ls.on?[{id:uid(),n:{}}]:[];for(const k in lsSel)delete lsSel[k]},
+  3:()=>{st.v.dIn=today();st.v.dOut=addDay(today(),1);st.v.skip=[];st.rooms=[{id:uid(),type:'',en:'',no:'',qty:'1',p:{}}];if(st.ls)st.ls.rooms=st.ls.on?[{id:uid(),n:{}}]:[];for(const k in lsSel)delete lsSel[k]},
   4:()=>{st.rooms.forEach(r=>{r.p={}});((st.ls&&st.ls.rooms)||[]).forEach(r=>Object.values(r.n||{}).forEach(x=>{delete x.p}))},
   5:()=>{const e=extra();['valid','via','src','srcOther','srcNo','pay','dep'].forEach(k=>{st.v[k]=e[k]});st.v.dx=[]},
   6:()=>{st.extras=[];st.v.disc=''},
@@ -1632,7 +1659,7 @@ $('dtabs').addEventListener('keydown',e=>{const tb=e.target.closest('.dtab');if(
 $('dNew').addEventListener('click',newDoc);$('dDup').addEventListener('click',dupDoc);
 $('dAll').addEventListener('click',()=>{const L=$('dlist');L.classList.toggle('hide');if(!L.classList.contains('hide')){$('dSearch').value='';renderDocList();$('dSearch').focus()}});
 $('dSearch').addEventListener('input',renderDocList);
-function fillForm(){
+function fillForm(){try{renderSkip()}catch(e){}
   document.querySelectorAll('[data-k]').forEach(el=>{el.value=st.v[el.dataset.k]??''});
   document.querySelectorAll('[data-s]').forEach(el=>{el.checked=!!st.s[el.dataset.s]});document.querySelectorAll('[data-sinv]').forEach(el=>{el.checked=!st.s[el.dataset.sinv]});
   renderRooms();renderExtras();renderGrid();applyType();renderRtMap();renderStamp();renderCF();renderHotels();applyLSMode();renderLS();
@@ -1775,7 +1802,15 @@ $('bDefP').addEventListener('click',()=>{const b=$('bDefP');if(!hasRates()){toas
   let k=0,miss=new Set();st.rooms.forEach(r=>nightList().forEach(d=>{const v=defPrice(r.type,d);if(v){r.p[d]=v;k++}else if(r.type)miss.add(r.type)}));
   ((st.ls&&st.ls.on&&st.ls.rooms)||[]).forEach(r=>Object.keys(r.n||{}).forEach(d=>{const x=r.n[d],v=x&&defPrice(x.t,d);if(v){x.p=v;k++}else if(x&&x.t)miss.add(x.t)}));
   renderGrid();renderLS();render();toast(`已套用預設房價 ${k} 晚`+(miss.size?`；「${[...miss].join('、')}」沒有預設價`:''))});
+
+/* ---------- 中間不住的晚上 ---------- */
+function renderSkip(){const A=allNights(),box=$('skipBox');if(!box)return;box.hidden=A.length<3;if(A.length<3)return;const S=skipSet();
+  $('skipChips').innerHTML=A.map((d,i)=>{const edge=i===0||i===A.length-1;return `<button type="button" class="${S.has(d)?'off':''}${isWe(d)?' we':''}" data-skip="${d}" ${edge?'disabled title="第一晚和最後一晚不能設為不住；請直接改入住或退房日期"':''} aria-pressed="${S.has(d)}">${fmtS(d)}${S.has(d)?' 不住':''}</button>`}).join('')}
+$('skipChips').addEventListener('click',e=>{const b=e.target.closest('[data-skip]');if(!b||b.disabled)return;const d=b.dataset.skip,S=skipSet();
+  if(S.has(d))S.delete(d);else S.add(d);st.v.skip=[...S].sort();renderSkip();renderGrid();renderLS();render();
+  const n=nightList().length;toast(S.has(d)?`${fmtS(d)} 晚設為不住宿，共 ${n} 晚`:`${fmtS(d)} 晚恢復住宿，共 ${n} 晚`)});
 fillForm();render();renderDocBar();lastJ=JSON.stringify(st);
+renderSkip();
 renderRates();
 holStatus();holFetch();
 try{document.fonts.ready.then(()=>schedFit())}catch(e){}
