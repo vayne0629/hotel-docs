@@ -486,11 +486,15 @@ tr.gap td{text-align:center!important;color:#6b6a70;font-style:italic;background
 .segadd{margin:0 0 14px}
 #seg1L{font-size:13px;font-weight:600;margin:0 0 4px}
 #seg1L[hidden]{display:none}
+
+.lsgrid tr.off td{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.05) 6px 7px)}
+.lsgrid td.offc{color:var(--mute);font-size:13px;text-align:center}
+.lsgrid td.offc button{margin-left:6px}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1230-B<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1230-C<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -1047,11 +1051,11 @@ function setPrice(i,d,val){const v=clean(val);if(v==='')delete st.rooms[i].p[d];
 /* ---------- calc ---------- */
 function calcLS(days){
   const rooms=(st.ls.rooms||[]).map(r=>{const N=r.n||{};
-    const per=days.map(d=>{const e=N[d]||{};const t=String(e.t||'').trim(),hasP=e.p!==undefined&&e.p!==null&&String(e.p).trim()!=='';return{d,t,p:+e.p||0,no:String(e.no||'').trim(),x:String(e.x||'').trim(),w:String(e.w||'').trim(),has:!!t&&hasP}});
+    const per=days.map(d=>{const e=N[d]||{};if(e.o)return{d,t:'',p:0,no:'',x:'',w:'',has:true,off:true};const t=String(e.t||'').trim(),hasP=e.p!==undefined&&e.p!==null&&String(e.p).trim()!=='';return{d,t,p:+e.p||0,no:String(e.no||'').trim(),x:String(e.x||'').trim(),w:String(e.w||'').trim(),has:!!t&&hasP}});
     const cnt={};per.forEach(x=>{if(x.t)cnt[x.t]=(cnt[x.t]||0)+1});const main=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'';
-    const segs=[];per.forEach(x=>{const k=[x.t,x.has?x.p:'?',x.no,st.s.lsPax?x.x:'',x.w].join('|'),L=segs[segs.length-1];
-      if(L&&L.k===k&&addDay(L.b,1)===x.d){L.b=x.d;L.n++}else segs.push({k,a:x.d,b:x.d,n:1,t:x.t,p:x.p,no:x.no,x:x.x,w:x.w,has:x.has})});
-    return{per,segs,main,sub:per.reduce((a,x)=>a+x.p,0),miss:per.filter(x=>!x.has).length}});
+    const segs=[];per.forEach(x=>{if(x.off)return;const k=[x.t,x.has?x.p:'?',x.no,st.s.lsPax?x.x:'',x.w].join('|'),L=segs[segs.length-1];
+      if(L&&L.k===k&&addDay(L.b,1)===x.d&&!segs.brk){L.b=x.d;L.n++}else segs.push({k,a:x.d,b:x.d,n:1,t:x.t,p:x.p,no:x.no,x:x.x,w:x.w,has:x.has})});
+    return{per,segs,main,sub:per.reduce((a,x)=>a+x.p,0),miss:per.filter(x=>!x.has).length,nn:per.filter(x=>!x.off).length}});
   return rooms;
 }
 function calc(){
@@ -1111,7 +1115,7 @@ function render(sim){
   const skipTxt=SR.map(r=>en?`${r.a===r.b?'Night of '+fSk(r.a):'Nights of '+fSk(r.a)+' – '+fSk(r.b)} not included (check out ${fSk(r.a)}, check in again ${fSk(r.back)})`
     :`${fSk(r.a)}${r.a!==r.b?'～'+fSk(r.b):''}晚不住宿（${fSk(r.a)}退房，${fSk(r.back)}再次入住）`).join(en?'; ':'；');
   /* 每日表格裡，前一段和這一段之間有不住的晚上時，插入一列說明 */
-  const gapRow=(g,cols)=>{const r=SR.find(x=>x.back===g.a);if(!r)return'';const n=Math.round((new Date(r.back+'T00:00')-new Date(r.a+'T00:00'))/864e5);
+  const gapRow=(g,cols)=>{return'';const r=SR.find(x=>x.back===g.a);if(!r)return'';const n=Math.round((new Date(r.back+'T00:00')-new Date(r.a+'T00:00'))/864e5);
     return `<tr class="gap"><td colspan="${cols}">${esc(r.a===r.b?fSk(r.a):fSk(r.a)+' – '+fSk(r.b))}　${en?'No stay'+(n>1?' ('+n+' nights)':''):'不住宿'+(n>1?`（${n} 晚）`:'')}</td></tr>`};
   const co=!!s.co,pv=!!s.priv;
   const cf=co?[['coName','coName'],['coTax','coTax'],['coGuest','coGuest'],['coTel','coTel'],['coFax','coFax'],['coAddr','coAddr']].filter(([k])=>s[k]&&(k!=='coAddr'||v.coAddr)).map(([k,l])=>k==='coAddr'?kv(t[l],v[k]).replace('class="kv"','class="kv wide"'):kv(t[l],v[k])):[];
@@ -1125,9 +1129,12 @@ function render(sim){
   $('pGuestH').classList.toggle('hide',!g.length);$('pGuest').classList.toggle('hide',!g.length);
 
   const rooms=c.ls?c.ls.length:c.lines.reduce((a,l)=>a+l.q,0);
+  /* 長住模式：每晚的房間數可能不同 */
+  const rcnt=c.ls?c.days.map((d,di)=>c.ls.filter(r=>!r.per[di].off).length):[],rMin=rcnt.length?Math.min(...rcnt):rooms,rMax=rcnt.length?Math.max(...rcnt):rooms;
+  const roomsTxt=rMin!==rMax?(en?`${rMin}–${rMax} rooms (varies by date)`:`${rMin}～${rMax} 間（依日期不同）`):(rMax?t.rN(rMax):'');
   const q=ty==='quote',srcName=v.src==='其他'?(v.srcOther||t.other):v.src;
   const pm=t.payMap[v.pay],payTxt=typeof pm==='function'?(ty==='book'?(en?'Prepaid':'已預付'):pm(srcName)):(pm||v.pay);
-  const sf=[[s.sCin,q?t.ecin:t.cin,fD(v.dIn)],[s.sCout,q?t.ecout:t.cout,fD(v.dOut)],[s.sNights,t.nights,c.n?t.nN(c.n):''],[s.sNights&&SR.length,en?'Not staying':'中間不住',skipTxt],[s.sRooms,t.rooms,rooms?t.rN(rooms):''],
+  const sf=[[s.sCin,q?t.ecin:t.cin,fD(v.dIn)],[s.sCout,q?t.ecout:t.cout,fD(v.dOut)],[s.sNights,t.nights,c.n?t.nN(c.n):''],[s.sNights&&SR.length,en?'Stay Periods':'住宿期間',(st.v.seg||[]).map(g=>fSk(g.a)+(en?' – ':'～')+fSk(g.b)).join(en?', ':'、')],[s.sRooms,t.rooms,roomsTxt],
     [s.docInfo&&s.sSrc&&ty==='stay',t.src,srcName],[s.docInfo&&s.sSrcNo&&ty==='stay',t.srcNo,v.srcNo],[s.docInfo&&s.sVia&&ty==='book',t.via,t.viaMap[v.via]||v.via],
     [s.docInfo&&s.sPay&&ty!=='quote',t.pay,payTxt],[s.docInfo&&s.sValid&&q,t.valid,fD(validTo)],[s.sAnnex&&anyAx&&(en?(HH.annexNoteEn||HH.annexNote):HH.annexNote),en?'Check-in at':'入住地點',en?(HH.annexNoteEn||HH.annexNote):HH.annexNote],[s.sStaff&&v.hStaff,t.staff,v.hStaff]].filter(x=>x[0]);
   $('pStay').innerHTML=sf.map(x=>kv(x[1],x[2])).join('')+(s.docInfo?cust(v.dx).join(''):'');
@@ -1175,7 +1182,7 @@ function render(sim){
         if(b.t!==a.t){const back=b.t===r.segs[0].t;items.push(en?`${back?'back to':'to'} ${nm(b.t)} on ${fS2(b.a)}`:`${fS2(b.a)} ${back?'換回':'換房至'}${nm(b.t)}`)}
         else if(b.no&&a.no&&b.no!==a.no)items.push(en?`to Room ${b.no} on ${fS2(b.a)}`:`${fS2(b.a)} 改住 ${b.no} 號房`)}
       if(items.length)notes.push((multi?(en?t.roomN(ri+1)+' – ':t.roomN(ri+1)+'：'):'')+(en?'Room change: '+items.join('; ')+'.':'本次住宿期間將於 '+items.join('，')+'。'))});
-    const tn=c.ls.reduce((a,r)=>a+r.per.length,0);
+    const tn=c.ls.reduce((a,r)=>a+r.nn,0);
     const foot=showT?`<tfoot><tr>${cols.map(([x,,k],i)=>i===0?`<td>${t.total}</td>`:i===1?`<td class="n">${tn}</td>`:(x===t.rSub2?`<td class="n">${c.miss?t.tbd:money(c.sub)}</td>`:'<td></td>')).join('')}</tr></tfoot>`:'';
     $('pRooms').innerHTML=h+'</tbody>'+foot+'</table>'+notes.map(x=>`<div class="lsnote">${esc(x)}</div>`).join('');
     const showLD=showT&&s.lsDaily&&c.n;
@@ -1185,7 +1192,7 @@ function render(sim){
       const gs=[];c.days.forEach((d,di)=>{const k=keyOf(di),L=gs[gs.length-1];if(s.merge&&L&&L.k===k&&addDay(L.b,1)===d){L.b=d;L.n++;L.we=L.we&&isWe(d)}else gs.push({k,a:d,b:d,n:1,i:di,we:isWe(d)})});
       const head=`<tr><th>${t.date}</th>`+c.ls.map((r,ri)=>`<th class="n">${multi?esc(t.roomN(ri+1)):esc(t.perN)}</th>`).join('')+(multi?`<th class="n">${t.dayTot}</th>`:'')+'</tr>';
       const body=gs.map(g=>{const di=g.i;const lab=g.n>1?`${fS2(g.a)} – ${fS2(g.b)}${t.nn(g.n)}`:fD(g.a);
-        return gapRow(g,1+c.ls.length+(multi?1:0))+`<tr class="${g.we?'we':''}"><td>${esc(lab)}</td>`+c.ls.map(r=>{const x=r.per[di];return `<td class="n">${x.has?money(x.p):t.tbd}${x.t&&x.t!==r.main?`<small style="display:block;color:#6b6a70">${esc(nm(x.t))}</small>`:''}</td>`}).join('')+(multi?`<td class="n">${c.ls.some(r=>!r.per[di].has)?'—':money(c.ls.reduce((a,r)=>a+r.per[di].p,0)*g.n)}</td>`:'')+'</tr>'}).join('');
+        return gapRow(g,1+c.ls.length+(multi?1:0))+`<tr class="${g.we?'we':''}"><td>${esc(lab)}</td>`+c.ls.map(r=>{const x=r.per[di];return x.off?`<td class="n" style="color:#9a999e">${en?'—':'—'}</td>`:`<td class="n">${x.has?money(x.p):t.tbd}${x.t&&x.t!==r.main?`<small style="display:block;color:#6b6a70">${esc(nm(x.t))}</small>`:''}</td>`}).join('')+(multi?`<td class="n">${c.ls.some(r=>!r.per[di].has)?'—':money(c.ls.reduce((a,r)=>a+r.per[di].p,0)*g.n)}</td>`:'')+'</tr>'}).join('');
       $('pDaily').innerHTML=`<div class="sec">${bi(t.daily,o.daily)}</div><table><thead>${head}</thead><tbody>${body}</tbody></table>`;
     }
   }
@@ -1420,6 +1427,9 @@ const lsSel={};let lsLast={};
 function applyLSMode(){const on=!!(st.ls&&st.ls.on);document.body.classList.toggle('ls-on',on);$('lsSw').setAttribute('aria-checked',on)}
 function lsRow(ri,d,di,r,main,pax){const e=(r.n||{})[d]||{};const has=String(e.t||'').trim()&&e.p!==undefined&&String(e.p).trim()!=='';
   const sel=(lsSel[ri]||new Set()).has(d);
+  if(e.o)return `<tr class="${isWe(d)?'we':''} off ${sel?'sel':''}" data-lr="${ri}" data-d="${d}" data-di="${di}">
+    <td><input type="checkbox" data-lsck ${sel?'checked':''} aria-label="選取 ${fmtS(d)}"></td><td class="d">${fmtS(d)}</td>
+    <td colspan="${pax?5:4}" class="offc">這晚沒有訂這間房　<button type="button" class="sm" data-lson="${ri}" data-d="${d}">恢復這晚</button></td></tr>`;
   return `<tr class="${isWe(d)?'we':''} ${e.t&&e.t!==main?'chg':''} ${sel?'sel':''} ${has?'':'miss'}" data-lr="${ri}" data-d="${d}" data-di="${di}">
     <td><input type="checkbox" data-lsck ${sel?'checked':''} aria-label="選取 ${fmtS(d)}"></td><td class="d">${fmtS(d)}${nightTag(d)?`<small class="hn">${esc(nightTag(d))}</small>`:''}</td>
     <td><input data-lsn data-f="t" data-cb="rt" autocomplete="off" value="${esc(e.t||'')}" aria-label="房型"></td>
@@ -1440,7 +1450,8 @@ function renderLS(){
       <div class="lsf${pax?' pax':''}" data-fill="${ri}"><input data-ff="t" data-cb="rt" autocomplete="off" placeholder="房型（例：標準雙人房）"><input data-ff="no" placeholder="房號"><input data-ff="p" type="number" min="0" inputmode="numeric" placeholder="每晚房價">${pax?'<input data-ff="x" type="number" min="0" placeholder="人數">':''}<button type="button" class="pri" data-lsgo="${ri}">填入全部日期</button></div></div>
     <div class="lsstep"><span class="lbl">② 調整部分日期：在下表勾選日期（按住 Shift 可選一段），再填要改成的內容</span>
       <div class="lsq"><button type="button" class="sm" data-lssel="we" data-room="${ri}">只選假日晚</button><button type="button" class="sm" data-lssel="all" data-room="${ri}">全選</button><button type="button" class="sm" data-lssel="none" data-room="${ri}">清除選取</button></div>
-      <div class="lsf b${pax?' pax':''}" data-bat="${ri}"><input data-bf="t" data-cb="rt" autocomplete="off" placeholder="改成房型"><input data-bf="no" placeholder="房號"><input data-bf="p" type="number" min="0" inputmode="numeric" placeholder="房價">${pax?'<input data-bf="x" type="number" min="0" placeholder="人數">':''}<input data-bf="w" data-cb="why" autocomplete="off" placeholder="原因（可選或自己打字）"><button type="button" class="pri" data-lsap="${ri}">套用到已選 ${n} 晚</button></div></div>
+      <div class="lsf b${pax?' pax':''}" data-bat="${ri}"><input data-bf="t" data-cb="rt" autocomplete="off" placeholder="改成房型"><input data-bf="no" placeholder="房號"><input data-bf="p" type="number" min="0" inputmode="numeric" placeholder="房價">${pax?'<input data-bf="x" type="number" min="0" placeholder="人數">':''}<input data-bf="w" data-cb="why" autocomplete="off" placeholder="原因（可選或自己打字）"><button type="button" class="pri" data-lsap="${ri}">套用到已選 ${n} 晚</button></div>
+      <div class="lsq"><button type="button" class="sm" data-lsoff="${ri}">已選的晚上不訂這間房</button><span class="hint" style="margin:0">房間數每天不同時使用：例如第 3 間房只住後面幾晚，就把前面幾晚設成不訂。</span></div></div>
     <div class="lsgrid-wrap"><table class="lsgrid"><colgroup><col class="ck"><col class="dt"><col class="ty"><col class="no"><col class="pr">${pax?'<col class="px">':''}<col class="wy"></colgroup><thead><tr><th></th><th>日期</th><th>房型</th><th>房號</th><th>房價</th>${pax?'<th>人數</th>':''}<th>換房原因</th></tr></thead><tbody>
       ${days.length?days.map((d,di)=>lsRow(ri,d,di,r,main,pax)).join(''):`<tr><td colspan="7" style="padding:12px;color:var(--mute)">請先選擇入住與退房日期</td></tr>`}</tbody></table></div>
     <div class="lssum" id="lssum${ri}">${lsSummary(ri)}</div></div>`}).join('');
@@ -1475,6 +1486,9 @@ $('lsBox').addEventListener('click',e=>{const el=e.target;
     const box=document.querySelector(`[data-bat="${ri}"]`),v={};box.querySelectorAll('[data-bf]').forEach(i=>{if(i.value.trim()!=='')v[i.dataset.bf]=i.value.trim()});
     if(!Object.keys(v).length){toast('請填要改成的房型、房價或原因');return}
     const r=st.ls.rooms[ri];r.n=r.n||{};S.forEach(x=>{const o=r.n[x]||{},nv={...o,...v};if(v.t&&v.p===undefined){const dp=defPrice(v.t,x);if(dp&&(o.p===undefined||o.p===''||String(o.p)===defPrice(o.t,x)))nv.p=dp}r.n[x]=nv});const k=S.size;lsSel[ri]=new Set();renderLS();render();toast(`已調整 ${k} 晚`);return}
+  if(d.lsoff!==undefined){const ri=+d.lsoff,S=lsSel[ri]||new Set();if(!S.size){toast('請先在表格中勾選這間房沒有訂的晚上');return}
+    const r=st.ls.rooms[ri];r.n=r.n||{};S.forEach(x=>{r.n[x]={...(r.n[x]||{}),o:1}});const k=S.size;lsSel[ri]=new Set();renderLS();render();toast(`已設定 ${k} 晚不訂這間房`);return}
+  if(d.lson!==undefined){const ri=+d.lson,r=st.ls.rooms[ri],x=r.n&&r.n[d.d];if(x)delete x.o;renderLS();render();toast(`${fmtS(d.d)} 這間房已恢復`);return}
   if(d.lsrm!==undefined){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='再按一次確認移除';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='移除這間房'}},3000);return}
     st.ls.rooms.splice(+d.lsrm,1);renderLS();render();toast('已移除這間房')}});
 const fk=()=>st.type+'_'+st.lang;
