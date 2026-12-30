@@ -476,11 +476,21 @@ small.hn{display:block;font-size:10.5px;line-height:1.1;color:var(--mute);white-
 .skipchips button.off{background:light-dark(#fdf0ef,#3a1f1e);border-color:#b3261e;color:#b3261e;text-decoration:line-through;text-decoration-thickness:1.5px}
 .skipchips button[disabled]{opacity:.45;cursor:default}
 tr.gap td{text-align:center!important;color:#6b6a70;font-style:italic;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.05) 6px 7px);padding-top:3px!important;padding-bottom:3px!important}
+
+.segs{display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
+.seggap{font-size:12.5px;color:var(--mute);padding:2px 0 0 4px;border-left:2px dashed var(--line);margin-left:8px;padding-left:10px}
+.segrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px 10px 10px;border:1px solid var(--line);border-radius:10px;position:relative}
+.segrow .f{margin:0;min-width:0}
+.segrow .segn{grid-column:1/-1;font-size:13px;font-weight:600}
+.segrow .x{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0}
+.segadd{margin:0 0 14px}
+#seg1L{font-size:13px;font-weight:600;margin:0 0 4px}
+#seg1L[hidden]{display:none}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>飯店單據<small>櫃檯作業工具・版本 1230-A<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
+  <h1>飯店單據<small>櫃檯作業工具・版本 1230-B<span class="offl" id="offl" hidden>離線使用中</span></small></h1>
   <div class="seg" role="group" aria-label="單據類型" id="typeSeg">
     <button type="button" data-type="stay">住房明細<small>已入住・會計收據用</small></button>
     <button type="button" data-type="book">訂房明細<small>傳真／電話／Email 訂房</small></button>
@@ -603,15 +613,14 @@ tr.gap td{text-align:center!important;color:#6b6a70;font-style:italic;background
 
     <fieldset>
       <legend>① 住宿日期與房型</legend>
+      <p id="seg1L" hidden>第 1 段</p>
       <div class="two">
         <div class="f"><label for="dIn">入住日期</label><input id="dIn" data-k="dIn" type="date"><label class="eye"><input type="checkbox" data-s="sCin">顯示</label></div>
         <div class="f"><label for="dOut">退房日期</label><input id="dOut" data-k="dOut" type="date"><label class="eye"><input type="checkbox" data-s="sCout">顯示</label></div>
       </div>
+      <div class="segs" id="segs"></div>
+      <button type="button" class="sm segadd" id="segAdd">＋ 再加一段住宿日期</button>
       <p class="hint" id="nightsHint"></p>
-      <div class="skipbox" id="skipBox" hidden>
-        <div class="skiph"><b>中間有不住的晚上？</b><span>點日期標記成「不住」，再點一次取消（第一晚和最後一晚不能選）</span></div>
-        <div class="skipchips" id="skipChips"></div>
-      </div>
       <div class="lsmode">
         <button type="button" class="gsw" role="switch" id="lsSw" aria-checked="false" aria-label="長住模式"><span class="gtrack"><span class="gknob"></span></span></button>
         <div><b>長住模式</b><span class="hint" style="display:block;margin:0">同一間房中途換房型、換房號或加人時使用，三種單據都可以用。</span></div>
@@ -1100,7 +1109,7 @@ function render(sim){
   const fSk=x=>{const d=new Date(x+'T00:00');return en?d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ('+d.toLocaleDateString('en-US',{weekday:'short'})+')':`${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}（${W[d.getDay()]}）`};
   const SR=skipRuns();
   const skipTxt=SR.map(r=>en?`${r.a===r.b?'Night of '+fSk(r.a):'Nights of '+fSk(r.a)+' – '+fSk(r.b)} not included (check out ${fSk(r.a)}, check in again ${fSk(r.back)})`
-    :`${fSk(r.a)}${r.a!==r.b?'～'+fSk(r.b):''}晚不住宿（${fSk(r.a)} 退房，${fSk(r.back)} 再次入住）`).join(en?'; ':'；');
+    :`${fSk(r.a)}${r.a!==r.b?'～'+fSk(r.b):''}晚不住宿（${fSk(r.a)}退房，${fSk(r.back)}再次入住）`).join(en?'; ':'；');
   /* 每日表格裡，前一段和這一段之間有不住的晚上時，插入一列說明 */
   const gapRow=(g,cols)=>{const r=SR.find(x=>x.back===g.a);if(!r)return'';const n=Math.round((new Date(r.back+'T00:00')-new Date(r.a+'T00:00'))/864e5);
     return `<tr class="gap"><td colspan="${cols}">${esc(r.a===r.b?fSk(r.a):fSk(r.a)+' – '+fSk(r.b))}　${en?'No stay'+(n>1?' ('+n+' nights)':''):'不住宿'+(n>1?`（${n} 晚）`:'')}</td></tr>`};
@@ -1315,6 +1324,8 @@ showTab(Math.min(Math.max(0,tab0|0),TABS.length-1));
 const frm=$('frm');
 frm.addEventListener('input',e=>{
   const el=e.target;
+  if((el.id==='dIn'||el.id==='dOut')&&st.v.seg){const g=st.v.seg[0];if(el.id==='dIn'){g.a=el.value;if(g.a&&(!g.b||g.b<=g.a)){g.b=addDay(g.a,1);el.form&&($('dOut').value=g.b)}}else g.b=el.value;
+    segApply();autoAll();renderSegs();renderGrid();renderLS();holFetch();rpRender();render();return}
   if(el.dataset.k){st.v[el.dataset.k]=el.value;if(el.dataset.k==='dIn'||el.dataset.k==='dOut'){
       if(el.dataset.k==='dIn'&&st.v.dIn&&(!st.v.dOut||st.v.dOut<=st.v.dIn)){st.v.dOut=addDay(st.v.dIn,1);$('dOut').value=st.v.dOut}
       autoAll();renderSkip();renderGrid();renderLS();holFetch();rpRender()}}
@@ -1490,7 +1501,7 @@ $('bStdNote').addEventListener('click',()=>{const n=stdNote(st.hid||cfg.cur);if(
 const CLR={0:()=>{st.v.issued=today();st.v.hStaff=''},
   1:()=>{['gName','gMobile','gFax','gEmail'].forEach(k=>st.v[k]='');st.v.gx=[]},
   2:()=>{['coName','coTax','coGuest','coTel','coFax','coAddr'].forEach(k=>st.v[k]='');st.v.cx=[]},
-  3:()=>{st.v.dIn=today();st.v.dOut=addDay(today(),1);st.v.skip=[];st.rooms=[{id:uid(),type:'',en:'',no:'',qty:'1',p:{}}];if(st.ls)st.ls.rooms=st.ls.on?[{id:uid(),n:{}}]:[];for(const k in lsSel)delete lsSel[k]},
+  3:()=>{st.v.dIn=today();st.v.dOut=addDay(today(),1);st.v.skip=[];delete st.v.seg;st.rooms=[{id:uid(),type:'',en:'',no:'',qty:'1',p:{}}];if(st.ls)st.ls.rooms=st.ls.on?[{id:uid(),n:{}}]:[];for(const k in lsSel)delete lsSel[k]},
   4:()=>{st.rooms.forEach(r=>{r.p={}});((st.ls&&st.ls.rooms)||[]).forEach(r=>Object.values(r.n||{}).forEach(x=>{delete x.p}))},
   5:()=>{const e=extra();['valid','via','src','srcOther','srcNo','pay','dep'].forEach(k=>{st.v[k]=e[k]});st.v.dx=[]},
   6:()=>{st.extras=[];st.v.disc=''},
@@ -1659,7 +1670,7 @@ $('dtabs').addEventListener('keydown',e=>{const tb=e.target.closest('.dtab');if(
 $('dNew').addEventListener('click',newDoc);$('dDup').addEventListener('click',dupDoc);
 $('dAll').addEventListener('click',()=>{const L=$('dlist');L.classList.toggle('hide');if(!L.classList.contains('hide')){$('dSearch').value='';renderDocList();$('dSearch').focus()}});
 $('dSearch').addEventListener('input',renderDocList);
-function fillForm(){try{renderSkip()}catch(e){}
+function fillForm(){setTimeout(()=>{try{renderSegs()}catch(e){}},0);
   document.querySelectorAll('[data-k]').forEach(el=>{el.value=st.v[el.dataset.k]??''});
   document.querySelectorAll('[data-s]').forEach(el=>{el.checked=!!st.s[el.dataset.s]});document.querySelectorAll('[data-sinv]').forEach(el=>{el.checked=!st.s[el.dataset.sinv]});
   renderRooms();renderExtras();renderGrid();applyType();renderRtMap();renderStamp();renderCF();renderHotels();applyLSMode();renderLS();
@@ -1690,15 +1701,15 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-holre]')){holFe
 /* ---------- 入住～退房 區間日曆（點一下入住、再點一下退房） ---------- */
 const RP={el:null,pick:'in',m:'',hov:''};
 const mAdd=(m,k)=>{let[y,mm]=m.split('-').map(Number);mm+=k;while(mm>12){mm-=12;y++}while(mm<1){mm+=12;y--}return y+'-'+String(mm).padStart(2,'0')};
-function rpOpen(which){RP.pick=which;const base=(which==='out'&&st.v.dOut?addDay(st.v.dOut,-1):st.v.dIn)||today();RP.m=base.slice(0,7);RP.hov='';
+function rpOpen(which){RP.pick=which;const base=(which==='out'&&S1B()?addDay(S1B(),-1):S1A())||today();RP.m=base.slice(0,7);RP.hov='';
   if(!RP.el){const el=RP.el=document.createElement('div');el.className='rp';el.setAttribute('role','dialog');el.setAttribute('aria-label','選擇入住與退房日期');el.hidden=true;document.body.append(el);
     el.addEventListener('mousedown',e=>{if(!e.target.closest('input'))e.preventDefault()});
     el.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
       if(t.dataset.rpnav){RP.m=mAdd(RP.m,+t.dataset.rpnav);rpRender();return}
       if(t.dataset.rpx!==undefined){rpClose();return}
       const d=t.dataset.rpd;if(!d)return;const set=(k,v)=>{const i=$(k);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};
-      if(RP.pick==='in'||!st.v.dIn||d<=st.v.dIn){set('dIn',d);RP.pick='out';RP.hov='';rpRender();return}
-      set('dOut',d);const n=nightList().length;rpClose();toast(`${fmtS(st.v.dIn)} 入住 → ${fmtS(d)} 退房，共 ${n} 晚`)});
+      if(RP.pick==='in'||!S1A()||d<=S1A()){set('dIn',d);RP.pick='out';RP.hov='';rpRender();return}
+      set('dOut',d);const n=nightList().length;rpClose();toast(`${fmtS(S1A())} 入住 → ${fmtS(d)} 退房，共 ${n} 晚`)});
     el.addEventListener('mouseover',e=>{const t=e.target.closest('[data-rpd]');const v=t?t.dataset.rpd:'';if(v!==RP.hov){RP.hov=v;rpMarks()}})}
   RP.el.hidden=false;rpRender()}
 function rpClose(){if(RP.el)RP.el.hidden=true;['dIn','dOut'].forEach(k=>$(k).classList.remove('rp-on'))}
@@ -1708,10 +1719,10 @@ function rpMonth(m){const[y,mm]=m.split('-').map(Number),sw=wd(m+'-01'),dim=new 
     h+=`<button type="button" class="rpd${we?' we':''}${isOff(s)&&nm?' off':''}${s===today()?' tdy':''}" data-rpd="${s}" title="${fmtD(s)}${nm?'・'+esc(nm):''}${we?'（假日晚'+(nightTag(s)?'：'+esc(nightTag(s)):'')+'）':''}"><b>${d}</b>${nm?`<i>${esc(nm)}</i>`:''}</button>`}
   return h+'</div></div>'}
 function rpRender(){if(!RP.el||RP.el.hidden)return;const a=$('dIn').closest('.two').getBoundingClientRect(),w=Math.min(Math.max(a.width/UIZ(),300),620),two=w>=520;
-  const n=nightList().length,pi=RP.pick==='in';
-  RP.el.innerHTML=`<div class="rph"><button type="button" class="sm" data-rpnav="-1" aria-label="上個月">‹</button><div class="rpmsg">${pi?'請點選<b>入住日期</b>':`入住 <b>${fmtS(st.v.dIn)}</b>，請點選<b>退房日期</b>`}</div><button type="button" class="sm" data-rpnav="1" aria-label="下個月">›</button></div>
+  const n=st.v.seg?Math.max(0,Math.round((new Date(S1B()+'T00:00')-new Date(S1A()+'T00:00'))/864e5)):nightList().length,pi=RP.pick==='in';
+  RP.el.innerHTML=`<div class="rph"><button type="button" class="sm" data-rpnav="-1" aria-label="上個月">‹</button><div class="rpmsg">${pi?'請點選<b>入住日期</b>':`入住 <b>${fmtS(S1A())}</b>，請點選<b>退房日期</b>`}</div><button type="button" class="sm" data-rpnav="1" aria-label="下個月">›</button></div>
     <div class="rpms">${rpMonth(RP.m)}${two?rpMonth(mAdd(RP.m,1)):''}</div>
-    <div class="rpf"><span class="rpk"><i class="sw"></i>假日晚（週六・連續假期）</span><span>${n?`目前 ${fmtS(st.v.dIn)} → ${fmtS(st.v.dOut)}，共 ${n} 晚`:''}</span><button type="button" class="sm" data-rpx>關閉</button></div>
+    <div class="rpf"><span class="rpk"><i class="sw"></i>假日晚（週六・連續假期）</span><span>${n?`目前 ${fmtS(S1A())} → ${fmtS(S1B())}，共 ${n} 晚`:''}</span><button type="button" class="sm" data-rpx>關閉</button></div>
     <div class="rps" data-holst></div>`;
   RP.el.style.width=w+'px';rpPlace();requestAnimationFrame(rpPlace);
   $('dIn').classList.toggle('rp-on',pi);$('dOut').classList.toggle('rp-on',!pi);rpMarks();holStatus()}
@@ -1719,7 +1730,7 @@ function rpPlace(){if(!RP.el||RP.el.hidden)return;const Z=UIZ(),a=$('dIn').close
   RP.el.style.left=Math.max(8,Math.min(a.left,innerWidth-8-w))/Z+'px';
   const hh=RP.el.offsetHeight*Z;let top=a.bottom+4;if(top+hh>innerHeight-8&&a.top-hh-4>8)top=a.top-hh-4;RP.el.style.top=Math.max(8,top)/Z+'px'}
 new ResizeObserver(()=>{rpPlace();cbPos()}).observe(document.querySelector('header.top'));
-function rpMarks(){if(!RP.el)return;const a=st.v.dIn,hv=RP.hov,po=RP.pick==='out';const e=po?(hv&&a&&hv>a?hv:(st.v.dOut>a?st.v.dOut:'')):st.v.dOut;
+function rpMarks(){if(!RP.el)return;const a=S1A(),hv=RP.hov,po=RP.pick==='out';const e=po?(hv&&a&&hv>a?hv:(S1B()>a?S1B():'')):S1B();
   RP.el.querySelectorAll('[data-rpd]').forEach(b=>{const s=b.dataset.rpd;b.classList.toggle('st',s===a);b.classList.toggle('en',!!e&&s===e);b.classList.toggle('in',!!(a&&e&&s>a&&s<e));b.classList.toggle('pv',po&&!!hv&&s===hv)})}
 ['dIn','dOut'].forEach(k=>{const i=$(k);i.addEventListener('click',()=>rpOpen(k==='dIn'?'in':'out'));
   i.addEventListener('keydown',e=>{if(e.key==='Escape'&&RP.el&&!RP.el.hidden){rpClose();e.preventDefault()}if((e.altKey&&e.key==='ArrowDown')||e.key==='F4'){e.preventDefault();rpOpen(k==='dIn'?'in':'out')}})});
@@ -1803,12 +1814,31 @@ $('bDefP').addEventListener('click',()=>{const b=$('bDefP');if(!hasRates()){toas
   ((st.ls&&st.ls.on&&st.ls.rooms)||[]).forEach(r=>Object.keys(r.n||{}).forEach(d=>{const x=r.n[d],v=x&&defPrice(x.t,d);if(v){x.p=v;k++}else if(x&&x.t)miss.add(x.t)}));
   renderGrid();renderLS();render();toast(`已套用預設房價 ${k} 晚`+(miss.size?`；「${[...miss].join('、')}」沒有預設價`:''))});
 
-/* ---------- 中間不住的晚上 ---------- */
-function renderSkip(){const A=allNights(),box=$('skipBox');if(!box)return;box.hidden=A.length<3;if(A.length<3)return;const S=skipSet();
-  $('skipChips').innerHTML=A.map((d,i)=>{const edge=i===0||i===A.length-1;return `<button type="button" class="${S.has(d)?'off':''}${isWe(d)?' we':''}" data-skip="${d}" ${edge?'disabled title="第一晚和最後一晚不能設為不住；請直接改入住或退房日期"':''} aria-pressed="${S.has(d)}">${fmtS(d)}${S.has(d)?' 不住':''}</button>`}).join('')}
-$('skipChips').addEventListener('click',e=>{const b=e.target.closest('[data-skip]');if(!b||b.disabled)return;const d=b.dataset.skip,S=skipSet();
-  if(S.has(d))S.delete(d);else S.add(d);st.v.skip=[...S].sort();renderSkip();renderGrid();renderLS();render();
-  const n=nightList().length;toast(S.has(d)?`${fmtS(d)} 晚設為不住宿，共 ${n} 晚`:`${fmtS(d)} 晚恢復住宿，共 ${n} 晚`)});
+/* ---------- 分段住宿（中間有不住的晚上）：第 1 段用上方的入住／退房，下方可再加段 ---------- */
+const S1A=()=>st.v.seg?st.v.seg[0].a:st.v.dIn, S1B=()=>st.v.seg?st.v.seg[0].b:st.v.dOut;
+/* 由各段推出：整體入住＝第一段入住、整體退房＝最後一段退房、中間沒住的晚上＝skip */
+function segApply(){let G=(st.v.seg||[]).filter(g=>g.a&&g.b&&g.b>g.a).map(g=>({a:g.a,b:g.b})).sort((x,y)=>x.a<y.a?-1:1);
+  const M=[];G.forEach(g=>{const L=M[M.length-1];if(L&&g.a<=L.b){if(g.b>L.b)L.b=g.b}else M.push(g)});
+  if(M.length<=1){if(M[0]){st.v.dIn=M[0].a;st.v.dOut=M[0].b}delete st.v.seg;st.v.skip=[];return}
+  st.v.seg=M;st.v.dIn=M[0].a;st.v.dOut=M[M.length-1].b;const skip=[];
+  for(let k=1;k<M.length;k++)for(let d=M[k-1].b;d<M[k].a;d=addDay(d,1))skip.push(d);st.v.skip=skip}
+/* 舊單據只有 skip 沒有 seg：轉成分段 */
+function segFromSkip(){if(st.v.seg||!skipSet().size)return;const N=nightList(),G=[];N.forEach(d=>{const L=G[G.length-1];if(L&&L.b===d)L.b=addDay(d,1);else G.push({a:d,b:addDay(d,1)})});if(G.length>1)st.v.seg=G}
+function renderSegs(){segFromSkip();const box=$('segs');if(!box)return;const G=st.v.seg||[];
+  $('dIn').value=S1A()||'';$('dOut').value=S1B()||'';$('seg1L').hidden=!G.length;
+  box.innerHTML=G.slice(1).map((g,i)=>{const k=i+1,pv=G[k-1],gap=Math.round((new Date(g.a+'T00:00')-new Date(pv.b+'T00:00'))/864e5);
+    return `<div class="seggap">${fmtS(pv.b)} 退房 → ${fmtS(g.a)} 再入住（中間 ${gap} 晚不住）</div>
+    <div class="segrow"><span class="segn">第 ${k+1} 段</span><div class="f"><label>入住日期</label><input type="date" data-sg="${k}" data-sf="a" value="${g.a}"></div><div class="f"><label>退房日期</label><input type="date" data-sg="${k}" data-sf="b" value="${g.b}"></div><button type="button" class="x" data-sgrm="${k}" aria-label="刪除第 ${k+1} 段">✕</button></div>`}).join('')}
+function renderSkip(){renderSegs()}
+$('segAdd').addEventListener('click',()=>{if(!st.v.dIn||!st.v.dOut){toast('請先選第一段的入住與退房日期');return}
+  const G=st.v.seg||[{a:st.v.dIn,b:st.v.dOut}],last=G[G.length-1],a=addDay(last.b,1);st.v.seg=[...G,{a,b:addDay(a,1)}];segApply();autoAll();renderSegs();renderGrid();renderLS();render();
+  const inp=document.querySelector(`#segs [data-sg="${(st.v.seg||[]).length-1}"][data-sf="a"]`);if(inp)inp.focus();toast('已新增一段住宿日期，請確認入住與退房日')});
+$('segs').addEventListener('change',e=>{const el=e.target;if(el.dataset.sg===undefined)return;e.stopPropagation();const g=st.v.seg&&st.v.seg[+el.dataset.sg];if(!g)return;
+  g[el.dataset.sf]=el.value;if(el.dataset.sf==='a'&&g.a&&(!g.b||g.b<=g.a))g.b=addDay(g.a,1);
+  const prev=st.v.seg[+el.dataset.sg-1];if(prev&&g.a&&g.a<=prev.b)toast('這段的入住日和上一段重疊或相連，已自動合併成同一段');
+  segApply();autoAll();renderSegs();renderGrid();renderLS();holFetch();render()},true);
+$('segs').addEventListener('input',e=>{if(e.target.dataset.sg!==undefined)e.stopPropagation()},true);
+$('segs').addEventListener('click',e=>{const b=e.target.closest('[data-sgrm]');if(!b)return;st.v.seg.splice(+b.dataset.sgrm,1);segApply();renderSegs();renderGrid();renderLS();render();toast('已刪除這段住宿日期')});
 fillForm();render();renderDocBar();lastJ=JSON.stringify(st);
 renderSkip();
 renderRates();
